@@ -769,7 +769,13 @@ void Simulation::initConfigXML(const std::string& inputfilename) {
 		inp.getNodeValue("@version", version);
 		Log::global_log->info() << "MarDyn XML config file version: " << version << std::endl;
 
-		Log::global_log->set_log_level(inp.getNodeValue_string("loglevel", "info"));
+		if (_keepLogLevel) {
+			if (inp.getNodeValue_string("loglevel", "") != "") {
+				Log::global_log->info() << "Ignoring <loglevel> of the config file, log level was set on the command line." << std::endl;
+			}
+		} else {
+			Log::global_log->set_log_level(inp.getNodeValue_string("loglevel", "info"));
+		}
 
 		if(inp.changecurrentnode("simulation")) {
 			readXML(inp);

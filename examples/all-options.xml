@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <mardyn version="20100525" >
-  <!-- Set the global log level. Possible values: NONE, FATAL, ERROR, WARNING, INFO, DEBUG, ALL. Defaults to INFO if unspecified -->
+  <!-- Set the global log level. Possible values: NONE, FATAL, ERROR, WARNING, INFO, DEBUG, ALL. Defaults to INFO if unspecified. A log level given on the command line (options log-level or verbose) takes precedence. -->
   <loglevel>INFO</loglevel>
   <refunits type="SI" >
 <!-- standard units - should be  used for internal reduction one day, but default for all values in simulation remain "reduced" -->

@@ -137,6 +137,12 @@ public:
 	 */
 	void initConfigXML(const std::string& inputfilename);
 
+	/** @brief Keep the current global log level and ignore the <loglevel> element of the config file.
+	 *
+	 * Used when the log level was given on the command line, which takes precedence over the config file.
+	 */
+	void keepLogLevel() { _keepLogLevel = true; }
+
 	/** @brief calculate all values for the starting timepoint
 	 *
 	 * After the input file has been read in, only the information which is
@@ -335,6 +341,8 @@ private:
 	/**< Number of discrete time steps to be performed in the simulation */
 
 	unsigned long _simstep;             /**< Actual time step in the simulation. */
+
+	bool _keepLogLevel = false;         /**< Ignore <loglevel> of the config file (set on the command line). */
 
 	/** initial number of steps */
 	unsigned long _initSimulation;

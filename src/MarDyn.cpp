@@ -10,12 +10,14 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <optional>
 
 #include "WrapOpenMP.h"
 
 #include "Simulation.h"
 #include "utils/compile_info.h"
 #include "utils/PrintThreadPinningToCPU.h"
+#include "utils/String_utils.h"
 #include "utils/FileUtils.h"
 #include "utils/Logger.h"
 #include "utils/OptionParser.h"
@@ -42,7 +44,8 @@ void initOptions(optparse::OptionParser *op) {
 	op->add_option("-a", "--loop-abort-time").dest("loop-abort-time").type("float") .metavar("TIME") .set_default(-1) .help("(optional) max walltime allowed in (s) before stop of main loop (default: %default)");
 	op->add_option("-n", "--steps").dest("timesteps").type("int") .metavar("NUM") .set_default(1) .help("number of timesteps to simulate (default: %default)");
 	op->add_option("-p", "--outprefix").dest("outputprefix").type("string") .metavar("STR") .set_default("MarDyn") .help("default prefix for output files (default: %default)");
-	op->add_option("-v", "--verbose").dest("verbose").type("bool") .action("store_true") .set_default(false) .help("verbose mode: print debugging information (default: %default)");
+	op->add_option("-v", "--verbose").dest("verbose").type("bool") .action("store_true") .set_default(false) .help("verbose mode: print debugging information, alias for --log-level=ALL (default: %default)");
+	op->add_option("--log-level").dest("log-level").type("string").metavar("LEVEL").help("log level, one of " + string_utils::join(Log::global_log->log_level_names(), ", ") + " (case insensitive; default: INFO, or <loglevel> of the config file). Takes precedence over the config file and --verbose");
 	op->add_option("--print-meminfo").dest("print-meminfo").type("bool").action("store_true").set_default(false).help("Print memory consumtion info (default: %default)");
 	op->add_option("--logfile").dest("logfile").type("string").metavar("PREFIX").set_default("MarDyn").help("enable output to logfile using given prefix for the filename (default: %default)");
 	op->add_option("--legacy-cell-processor").dest("legacy-cell-processor").type("bool").action("store_true").set_default(false).help("use legacyCellProcessor (AoS) (default: %default)");
@@ -54,6 +57,28 @@ void initOptions(optparse::OptionParser *op) {
 
 	op->add_option("-t", "--tests").action("store_true").dest("tests").type("bool").set_default(false).help("unit tests: run built-in unit tests instead of regular simulation");
 	op->add_option("-d", "--test-dir").dest("testDataDirectory").type("string").metavar("STR").set_default("").help("unit tests: specify the directory where the in input data required by the tests resides");
+}
+
+/**
+ * @brief Log level given on the command line (--log-level, or --verbose as alias for ALL), if any.
+ *
+ * --log-level takes precedence over --verbose. Exits on an unknown log level name.
+ */
+std::optional<Log::logLevel> commandLineLogLevel(const Values &options) {
+	if (options.is_set_by_user("log-level")) {
+		const std::string level(options.get("log-level"));
+		if (const auto logLevel = Log::global_log->log_level_from_name(level)) {
+			return logLevel;
+		}
+		std::ostringstream error_message;
+		error_message << "Unknown log level '" << level << "'. Use one of "
+					  << string_utils::join(Log::global_log->log_level_names(), ", ") << "." << std::endl;
+		MARDYN_EXIT(error_message.str());
+	}
+	if (options.is_set_by_user("verbose")) {
+		return Log::All;
+	}
+	return std::nullopt;
 }
 
 /**
@@ -121,7 +146,7 @@ int run_unit_tests(const Values &options, const std::vector<std::string> &args) 
 	}
 	std::string testDataDirectory(options.get("testDataDirectory"));
 	Log::global_log->info() << "Test data directory: " << testDataDirectory << std::endl;
-	Log::logLevel testLogLevel = (options.is_set("verbose") && options.get("verbose")) ? Log::All : Log::Info;
+	Log::logLevel testLogLevel = commandLineLogLevel(options).value_or(Log::Info);
 	int testresult = runTests(testLogLevel, testDataDirectory, testcases);
 	return testresult;
 }
@@ -177,9 +202,10 @@ int main(int argc, char** argv) {
 	Log::global_log->warning() << "This ls1-MarDyn binary is a DEBUG build!" << std::endl;
 #endif
 
-	if( options.is_set_by_user("verbose") ) {
-		Log::global_log->info() << "Enabling verbose log output." << std::endl;
-		Log::global_log->set_log_level(Log::All);
+	const std::optional<Log::logLevel> logLevel = commandLineLogLevel(options);
+	if (logLevel) {
+		Log::global_log->info() << "Setting log level from the command line." << std::endl;
+		Log::global_log->set_log_level(*logLevel);
 	}
 #ifdef ENABLE_SIGHANDLER
 	if (options.is_set_by_user("sigsegvhandler")) {
@@ -203,6 +229,10 @@ int main(int argc, char** argv) {
 
 	/* Set up and run regular Simulation */
 	Simulation simulation;
+	if (logLevel) {
+		// The command line takes precedence over <loglevel> in the config file.
+		simulation.keepLogLevel();
+	}
 
 	auto numArgs = args.size();
 	if(numArgs != 1) {
