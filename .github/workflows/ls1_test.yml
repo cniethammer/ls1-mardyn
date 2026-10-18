@@ -89,7 +89,7 @@ jobs:
                 -DENABLE_AUTOPAS=${{ matrix.autopas }} \
                 -DAUTOPAS_ENABLE_RULES_BASED_AND_FUZZY_TUNING=ON \
                 -DENABLE_ALLLBL=$alllbl_enabled \
-                -DOPENMP=${{ matrix.openmp }} \
+                -DENABLE_OPENMP=${{ matrix.openmp }} \
                 -DENABLE_MPI=$mpi_enabled \
                 -DENABLE_UNIT_TESTS=ON \
                 -DENABLE_VTK=ON \
@@ -147,12 +147,15 @@ jobs:
           git status
           cd build_${JOBNAME}_master
           #note: ALLLBL is enabled if AutoPas is enabled.
+          #note: OpenMP is passed with the old (OPENMP) and the new (ENABLE_OPENMP) option name,
+          #      as master may still use the old one.
           cmake -DVECTOR_INSTRUCTIONS=${{ matrix.vector }} \
                 -DCMAKE_BUILD_TYPE=${{ matrix.target }} \
                 -DENABLE_AUTOPAS=${{ matrix.autopas }} \
                 -DAUTOPAS_ENABLE_RULES_BASED_AND_FUZZY_TUNING=ON \
                 -DENABLE_ALLLBL=$alllbl_enabled \
                 -DOPENMP=${{ matrix.openmp }} \
+                -DENABLE_OPENMP=${{ matrix.openmp }} \
                 -DENABLE_MPI=$mpi_enabled \
                 -DENABLE_VTK=ON \
               ..
