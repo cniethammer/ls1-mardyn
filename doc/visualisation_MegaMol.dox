@@ -12,7 +12,7 @@ For multi component projects make sure to add a site name (only for type="LJ126"
 <site type="LJ126" id="1" name="C">
 ```
 
-Check the ADIOS2 output with the bpls tool (next to MarDyn executable or in the ADIOS2 binary directory).
+Check the ADIOS2 output with the bpls tool (in the binary directory of the ADIOS2 installation).
 The output should look similar to this:
 ```bash
 $ ./bpls mardyn.bp/ -a

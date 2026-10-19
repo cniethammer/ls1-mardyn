@@ -62,6 +62,13 @@ jobs:
           libopenmpi-dev        \
           libomp-dev            \
           libxerces-c-dev
+        # ADIOS2 (ENABLE_ADIOS2 is ON by default): MPI variant for parallel, serial variant for sequential builds
+        if [[ ${{ matrix.parall }} == 'PAR' ]]
+        then
+          sudo apt-get install -y libadios2-mpi-c++11-dev
+        else
+          sudo apt-get install -y libadios2-serial-c++11-dev
+        fi
         echo "Running ${JOBNAME}"
         git status
         mkdir build_${JOBNAME}
@@ -77,6 +84,13 @@ jobs:
           else
             mpi_enabled='OFF'
           fi
+          # Debian/Ubuntu installs the ADIOS2 CMake config in a subdirectory that find_package() does not search
+          if [[ ${{ matrix.parall }} == 'PAR' ]]
+          then
+            adios2_dir=/usr/lib/x86_64-linux-gnu/cmake/adios2/mpi
+          else
+            adios2_dir=/usr/lib/x86_64-linux-gnu/cmake/adios2/serial
+          fi
           if [[ ${{ matrix.parall }} == 'PAR' ]] && [[ ${{ matrix.autopas }} == 'ON' ]]
           then
             alllbl_enabled='ON'
@@ -91,6 +105,7 @@ jobs:
                 -DENABLE_ALLLBL=$alllbl_enabled \
                 -DENABLE_OPENMP=${{ matrix.openmp }} \
                 -DENABLE_MPI=$mpi_enabled \
+                -DADIOS2_DIR=$adios2_dir \
                 -DENABLE_UNIT_TESTS=ON \
                 -DENABLE_VTK=ON \
               ..
@@ -133,6 +148,13 @@ jobs:
           else
             mpi_enabled='OFF'
           fi
+          # Debian/Ubuntu installs the ADIOS2 CMake config in a subdirectory that find_package() does not search
+          if [[ ${{ matrix.parall }} == 'PAR' ]]
+          then
+            adios2_dir=/usr/lib/x86_64-linux-gnu/cmake/adios2/mpi
+          else
+            adios2_dir=/usr/lib/x86_64-linux-gnu/cmake/adios2/serial
+          fi
           if [[ ${{ matrix.parall }} == 'PAR' ]] && [[ ${{ matrix.autopas }} == 'ON' ]]
           then
             alllbl_enabled='ON'
@@ -157,6 +179,7 @@ jobs:
                 -DOPENMP=${{ matrix.openmp }} \
                 -DENABLE_OPENMP=${{ matrix.openmp }} \
                 -DENABLE_MPI=$mpi_enabled \
+                -DADIOS2_DIR=$adios2_dir \
                 -DENABLE_VTK=ON \
               ..
 

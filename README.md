@@ -33,7 +33,7 @@ The current doxygen documentation can be found [here](https://ls1mardyn.github.i
 
 #### optional requirements
 * [Doxygen](https://www.doxygen.nl/) to build the ls1-MarDyn documentation
-* [Adios2](https://github.com/ornladios/ADIOS2) for support of reading and writing files in the Adios2 format
+* [Adios2](https://github.com/ornladios/ADIOS2) (2.7.1.436 or newer) for support of reading and writing files in the Adios2 format
 * [FFTW3](http://www.fftw.org)
 * [Xerces](https://xerces.apache.org/xerces-c/) for support of creating [VTK](http://www.vtk.org) files
 * [QuickSched](https://arxiv.org/abs/1601.05384)
