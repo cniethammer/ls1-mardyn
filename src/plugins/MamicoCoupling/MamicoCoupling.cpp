@@ -1,8 +1,7 @@
-#ifdef MAMICO_COUPLING
-
-#include "MamicoCoupling.h"
+#include "plugins/MamicoCoupling/MamicoCoupling.h"
 
 #include "Domain.h"
+#include "Simulation.h"
 
 void MamicoCoupling::init(ParticleContainer *particleContainer, DomainDecompBase *domainDecomp, Domain *domain) {
 	Log::global_log->info() << "MaMiCo coupling plugin initialized" << std::endl;
@@ -50,4 +49,3 @@ void MamicoCoupling::siteWiseForces(ParticleContainer *particleContainer, Domain
 		duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - start);
 }
 
-#endif	// MAMICO_COUPLING
