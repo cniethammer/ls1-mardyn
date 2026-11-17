@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Vendored third-party code: keep byte-identical to upstream (no EOL conversion)
+dependencies-external/** -text
+libs/armadillo/** -text
+libs/rapidxml/** -text
