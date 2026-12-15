@@ -11,8 +11,10 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #ifdef ENABLE_MPI
 #include <mpi.h>
@@ -190,18 +192,34 @@ public:
 	}
 	/// set log level from string
 	logLevel set_log_level(std::string l) {
-		// Compare case-insensitive
-		std::string l_upper = l;
-		std::transform(l_upper.begin(), l_upper.end(), l_upper.begin(), [](unsigned char c){ return std::toupper(c);});
-		for (const auto& [lvl, name] : logLevelNames) {
-			if (name == l_upper) {
-				_log_level = lvl;
-				return _log_level;
-			}
+		if (const auto lvl = log_level_from_name(l)) {
+			_log_level = *lvl;
+			return _log_level;
 		}
 		error_always_output() << "Logger::set_log_level() unknown argument '" << l
 							  << "'. Falling back to output everything!" << std::endl;
 		return Log::All;
+	}
+
+	/// return the log level with the given name (case-insensitive), or std::nullopt if the name is unknown
+	std::optional<logLevel> log_level_from_name(const std::string& name) const {
+		std::string name_upper = name;
+		std::transform(name_upper.begin(), name_upper.end(), name_upper.begin(), [](unsigned char c){ return std::toupper(c);});
+		for (const auto& [lvl, lvl_name] : logLevelNames) {
+			if (lvl_name == name_upper) {
+				return lvl;
+			}
+		}
+		return std::nullopt;
+	}
+
+	/// return the names of all log levels, ordered from None to All
+	std::vector<std::string> log_level_names() const {
+		std::vector<std::string> names;
+		for (const auto& [lvl, lvl_name] : logLevelNames) {
+			names.push_back(lvl_name);
+		}
+		return names;
 	}
 
 	/// return log level
