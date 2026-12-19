@@ -96,7 +96,7 @@ private:
 	/// initialize the list of log levels with the corresponding short names
 	void init_log_levels() {
 		logLevelNames.insert(std::pair<logLevel, std::string>(None,    "NONE"));
-		logLevelNames.insert(std::pair<logLevel, std::string>(Fatal,   "FATAL ERROR"));
+		logLevelNames.insert(std::pair<logLevel, std::string>(Fatal,   "FATAL"      ));
 		logLevelNames.insert(std::pair<logLevel, std::string>(Error,   "ERROR"      ));
 		logLevelNames.insert(std::pair<logLevel, std::string>(Warning, "WARNING"    ));
 		logLevelNames.insert(std::pair<logLevel, std::string>(Info,    "INFO"       ));
