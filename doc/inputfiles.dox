@@ -33,16 +33,6 @@ MDProjectConfig
 ! OldStyle
 Specifies a phase space specifiation file of the old input file (whatever the "old" input style is!?).
 
-! Generator
-Specifies a dynamic library to generate the phase space.
-
-An example line looks like
-\verbatim
-phasespacefile Generator libDropletGenerator.so config.txt
-\endverbatim
-
-See "Scenario Generator" for more information.
-
 
 !! parallelization DomainDecomposition
 !! datastructure LinkedCells
