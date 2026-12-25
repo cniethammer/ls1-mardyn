@@ -1,6 +1,11 @@
 option(ENABLE_ADIOS2 "Enables the ADIOS2 writer type." ON)
 
 if (ENABLE_ADIOS2)
+    # The ADIOS2 reader needs molecule data that is not available in the reduced memory mode.
+    if(REDUCED_MEMORY_MODE)
+        message(FATAL_ERROR "REDUCED_MEMORY_MODE does not support ADIOS2. Disable ADIOS2 with -DENABLE_ADIOS2=OFF.")
+    endif()
+
     # 2.7.1.436 is the version ls1 used for a long time (formerly fetched via
     # FetchContent); upstream fetched v2.12.1 for C++20 compatibility when
     # building ADIOS2 as part of ls1.
