@@ -102,9 +102,6 @@ public:
 	/** functions to fix the LJTS after rc is read in the simulation*/
 	void updateAllLJcentersShift(double rc);
 
-	/** recalculate mass and moments of inertia from the sites */
-	void updateMassInertia();
-
 	/** write information to stream */
 	void write(std::ostream& ostrm) const;
 

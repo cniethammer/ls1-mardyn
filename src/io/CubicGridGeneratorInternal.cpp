@@ -23,7 +23,7 @@
 #include <algorithm>
 
 CubicGridGeneratorInternal::CubicGridGeneratorInternal() :
-		_numMolecules(0), _binaryMixture(false)//, _RNG(0)
+		_numMolecules(0)//, _RNG(0)
 {
 }
 
@@ -35,8 +35,6 @@ void CubicGridGeneratorInternal::readXML(XMLfileUnits& xmlconfig) {
 	double density = -1.;
 	xmlconfig.getNodeValue("density", density);
 	Log::global_log->info() << "density: " << density << std::endl;
-	xmlconfig.getNodeValue("binaryMixture", _binaryMixture);
-	Log::global_log->info() << "binaryMixture: " << _binaryMixture << std::endl;
 	// setting both or none is not allowed!
 	if((_numMolecules == 0 && density == -1.) || (_numMolecules != 0 && density != -1.) ){
 		std::ostringstream error_message;
@@ -79,11 +77,6 @@ unsigned long CubicGridGeneratorInternal::readPhaseSpace(ParticleContainer *part
 	}
 
 	std::array<unsigned long, 3> numMoleculesPerDim = determineMolsPerDimension(_numMolecules, simBoxLength);
-
-
-	if (_binaryMixture) {
-		global_simulation->getEnsemble()->getComponents()->at(1).updateMassInertia();
-	}
 
 	unsigned long int id = particleContainer->initCubicGrid(numMoleculesPerDim, simBoxLength);
 

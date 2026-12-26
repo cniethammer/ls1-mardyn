@@ -142,20 +142,6 @@ void Component::updateAllLJcentersShift(double rc) {
 	}
 }
 
-void Component::updateMassInertia() {
-	_m = 0;
-	for (int i = 0; i < 6; i++) {
-		_I[i] = 0.0;
-	}
-
-	for (size_t i = 0; i < _ljcenters.size(); i++) {
-		updateMassInertia(_ljcenters[i]);
-	}
-	for (size_t i = 0; i < _charges.size(); i++) {
-		updateMassInertia(_charges[i]);
-	}
-}
-
 void Component::updateMassInertia(Site& site) {
 	_m += site.m();
 	// assume the input is already transformed to the principal axes system

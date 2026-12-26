@@ -35,7 +35,6 @@
 			<generator name="CubicGridGenerator">
 				<specification>density</specification>
 				<density>ReplaceDensity</density>
-				<binaryMixture>false</binaryMixture>
 			</generator>
 		</phasespacepoint>
 

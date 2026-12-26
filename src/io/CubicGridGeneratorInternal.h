@@ -20,7 +20,6 @@ class CubicGridGeneratorInternal: public InputBase {
 private:
 	// use unsigned long long for BG/P
 	unsigned long long int _numMolecules;
-	bool _binaryMixture;
 
 public:
 	std::string getPluginName() const override { return "CubicGridGenerator"; }
@@ -40,8 +39,6 @@ public:
 		<numMolecules>INT</numMolecules>
 	 	<!-- OR -->
 	 	<density>DOUBLE</density>
-
-	 	<binaryMixture>BOOL<binaryMixture>
 	 </generator>
 	 \endcode
 	 */

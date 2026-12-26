@@ -41,7 +41,6 @@
 				<generator name="CubicGridGenerator">
 					<specification>density</specification>
 					<density>0.785302672</density>
-					<binaryMixture>false</binaryMixture>
 				</generator>
 			</phasespacepoint>
     </ensemble>
