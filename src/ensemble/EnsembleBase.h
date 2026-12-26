@@ -83,7 +83,8 @@ public:
 		return &_components.at(cid);
 	}
 
-	Component* getComponent(std::string name) { return getComponent(_componentnamesToIds[name]); }
+	/** @brief Get a component by its name. Stops the program if there is no component with this name. */
+	Component* getComponent(const std::string& name);
 
 	std::vector<Component>* getComponents() { return &_components; }
 

@@ -10,11 +10,23 @@
 #include <vector>
 #include <algorithm>
 #include <memory>
+#include <sstream>
+#include <string>
 
 
 Ensemble::~Ensemble() {
 	delete _domain;
 	_domain = nullptr;
+}
+
+Component* Ensemble::getComponent(const std::string& name) {
+	const auto it = _componentnamesToIds.find(name);
+	if (it == _componentnamesToIds.end()) {
+		std::ostringstream error_message;
+		error_message << "Unknown component name '" << name << "'" << std::endl;
+		MARDYN_EXIT(error_message.str());
+	}
+	return getComponent(it->second);
 }
 
 void Ensemble::readXML(XMLfileUnits& xmlconfig) {
