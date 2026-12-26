@@ -28,7 +28,7 @@ void Adios2Reader::readXML(XMLfileUnits& xmlconfig) {
 	xmlconfig.getNodeValue("adios2enginetype", _adios2enginetype);
 	Log::global_log->info() << "[Adios2Reader] Adios2 engine type: " << _adios2enginetype << std::endl;
 	_step = -1;
-	xmlconfig.getNodeValue("adios2Step", _step);
+	xmlconfig.getNodeValue("adios2step", _step);
 	Log::global_log->info() << "[Adios2Reader] step to load from input file: " << _step << std::endl;
 	_bufferSize = DEFAULT_BUFFER_SIZE;
 	xmlconfig.getNodeValue("buffersize", _bufferSize);
@@ -47,15 +47,15 @@ unsigned long Adios2Reader::readPhaseSpace(ParticleContainer* particleContainer,
 	auto total_steps = std::stoi(variables["simulationtime"]["AvailableStepsCount"]);
 	Log::global_log->info() << "[Adios2Reader] Total Steps in adios file " << total_steps << std::endl;
 
-	if (_step == -1) {
-		_step = total_steps - 1;
+	// negative values count from the end: -1 is the last step
+	const int step = _step < 0 ? total_steps + _step : _step;
+	if (step < 0 || step >= total_steps) {
+		std::ostringstream error_message;
+		error_message << "[Adios2Reader] Step " << _step << " is not available, the file contains " << total_steps
+					  << " steps" << std::endl;
+		MARDYN_EXIT(error_message.str());
 	}
-	if (_step > total_steps) {
-		Log::global_log->error() << "[Adios2Reader] Specified step is out of scope" << std::endl;
-	}
-	if (_step < 0) {
-		_step = total_steps + (_step + 1);
-	}
+	_step = step;
 	particle_count = std::stoi(variables["rx"]["Shape"]);
 	Log::global_log->info() << "[Adios2Reader] Particle count: " << particle_count << std::endl;
 

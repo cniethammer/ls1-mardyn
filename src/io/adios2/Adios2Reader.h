@@ -53,9 +53,11 @@ public:
 			<file type="adios2">
 				<filename>STRING</filename>
 				<adios2enginetype>STRING<!-- For possible engines see the ADIOS2 doc (default: BP4)
-	 --></adios2enginetype> <adios2step>INTEGER<!-- Step in the ADIOS2 file --></adios2step> <mode>STRING<!-- Possible
-	 options are rootOnly (only root node reads the data and broadcasts to all ranks) and parallelRead (each rank reads
-	 a portion of the data and distributes it so every rank holds all data) --></mode>
+	 --></adios2enginetype>
+				<adios2step>INTEGER<!-- Number of the output in the ADIOS2 file, starting from 0; not the simulation time
+	 step. Negative values count from the end, -1 is the last output (default: -1) --></adios2step>
+				<mode>STRING<!-- Possible options are rootOnly (only root node reads the data and broadcasts to all ranks)
+	 and parallelRead (each rank reads a portion of the data and distributes it so every rank holds all data) --></mode>
 				<buffersize>INTEGER<!-- Only for mode rootOnly: size in bytes of the blocks, in which the molecules are
 	 read and broadcast (default: 4194304, i.e. 4 MiB) --></buffersize>
 			</file>
