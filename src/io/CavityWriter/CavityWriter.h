@@ -122,8 +122,8 @@ public:
 private:
     std::string _outputPrefix;
     unsigned long _writeFrequency;
-    bool _appendTimestamp;
-    bool _incremental;
+    bool _appendTimestamp = false;
+    bool _incremental = true;
     int _Nx = 0, _Ny = 0, _Nz = 0;
     int _maxNeighbors = 0;
     float _radius = 0.0f;

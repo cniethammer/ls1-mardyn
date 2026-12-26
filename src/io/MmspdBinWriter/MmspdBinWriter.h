@@ -41,7 +41,7 @@ class MmspdBinWriter : public PluginBase{
 private:
 	std::string _outputPrefix;
 	unsigned long _writeFrequency;
-	bool _appendTimestamp;
+	bool _appendTimestamp = false;
 };
 
 #endif /* MMSPDBINWRITER_H_ */

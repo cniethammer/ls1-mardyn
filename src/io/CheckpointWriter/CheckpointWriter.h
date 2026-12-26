@@ -45,9 +45,9 @@ public:
 private:
 	std::string _outputPrefix;
 	unsigned long _writeFrequency;
-    bool    _useBinaryFormat;
-	bool	_incremental;
-	bool	_appendTimestamp;
+	bool    _useBinaryFormat = false;
+	bool	_incremental = true;
+	bool	_appendTimestamp = false;
 };
 
 #endif  // SRC_IO_CHECKPOINTWRITER_CHECKPOINTWRITER_H_

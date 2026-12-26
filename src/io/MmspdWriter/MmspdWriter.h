@@ -42,7 +42,7 @@ class MmspdWriter : public PluginBase{
       std::string _outputPrefix;
 	  std::string _filename;
       unsigned long _writeFrequency;
-      bool _appendTimestamp;
+      bool _appendTimestamp = false;
 };
 
 #endif /* MMSPDWRITER_H_ */

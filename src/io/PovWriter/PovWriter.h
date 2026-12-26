@@ -48,8 +48,8 @@ public:
 private:
 	std::string _outputPrefix;
 	unsigned long _writeFrequency;
-	bool  _incremental;
-	bool  _appendTimestamp;
+	bool  _incremental = true;
+	bool  _appendTimestamp = false;
 };
 
 #endif  // SRC_IO_POVWRITER_POVWRITER_H_
