@@ -25,18 +25,6 @@ public:
 	std::array<double, 3> r() const { return _r; }  /**< get position vector */
 	double m() const { return _m; }         /**< get mass */
 
-	/** set the d-th component of the position */
-	void setR(int d, double r) {
-		mardyn_assert(d < 3);
-		_r[d] = r;
-	}
-
-	/** set the site mass */
-	void setM(double m) { _m = m; }
-
-	/** set the site name */
-	void setName(std::string& n) { _name = n; }
-
 	/** get the site name */
 	std::string getName() const { return _name; }
 
@@ -143,10 +131,6 @@ public:
 	double shift6() const { return _uLJshift6; }  /**< get energy shift of interaction potential */
 	bool shiftRequested() const { return _shiftRequested; } /**< get the shift request value */
 
-	/** set the interaction strength */
-	void setEps(double epsilon) { _epsilon = epsilon; }
-	/** set the interaction diameter */
-	void setSigma(double sigma) { _sigma = sigma; }
 	/** set the energy shift of the interaction potential */
 	void setULJShift6(double uLJshift6) { _uLJshift6 = uLJshift6; }
 
@@ -206,9 +190,6 @@ public:
 
 	double q() const { return _q; }  /**< get charge */
 
-	/** set the charge */
-	void setQ(double q) { _q = q; }
-
 private:
 	double _q;  /**< charge */
 };
@@ -243,17 +224,6 @@ public:
 		_e[0] = sin(theta_rad) * cos(phi_rad);
 		_e[1] = sin(theta_rad) * sin(phi_rad);
 		_e[2] = cos(theta_rad);
-	}
-	/** set the absolute value of the directed quantity */
-	void setAbs(double abs) {_abs = abs; }
-
-	/** set the d-th component of the orientation vector
-	 * @note after setting components of the orientation vector normalization has to be performed
-	 *       manually using the normalize_e() method.
-	 */
-	void setE(int d, double e) {
-		mardyn_assert(d < 3);
-		_e[d] = e;
 	}
 	/** normalize the orientation vector */
 	void normalize_e() {
@@ -336,12 +306,6 @@ public:
 	}
 
 	double absMy() const { return abs(); }  /**< get the absolute value of the dipole moment. */
-
-	/** set the absolute value of the dipole moment
-	 * @note after setting components of the orientation vector normalization has to be performed
-	 *       manually using the normalize_e() method.
-	 */
-	void setAbyMy(double my) { setAbs(my); }
 };
 
 /** @brief Quadrupole center
@@ -401,12 +365,6 @@ public:
 	}
 
 	double absQ() const { return abs(); }  /**< get the absolute value of the quadrupole moment. */
-
-	/** set the absolute value of the quadrupole moment
-	 * @note after setting components of the orientation vector normalization has to be performed
-	 *       manually using the normalize_e() method.
-	 */
-	void setAbsQ(double q) { setAbs(q); }
 };
 
 #endif  /* SITE_H_ */

@@ -71,13 +71,10 @@ public:
 	const std::vector<LJcenter>& ljcenters() const { return _ljcenters; }
 	LJcenter& ljcenter(unsigned int i) { return _ljcenters[i]; }
 	const LJcenter& ljcenter(unsigned int i) const { return _ljcenters[i]; }
-	const std::vector<Charge>& charges() const { return _charges; }
 	Charge& charge(unsigned i) { return _charges[i]; }
 	const Charge& charge(unsigned i) const { return _charges[i]; }
-	const std::vector<Dipole>& dipoles() const { return _dipoles; }
 	Dipole& dipole(unsigned int i) { return _dipoles[i]; }
 	const Dipole& dipole(unsigned int i) const { return _dipoles[i]; }
-	const std::vector<Quadrupole>& quadrupoles() const { return _quadrupoles; }
 	Quadrupole& quadrupole(unsigned int i) { return _quadrupoles[i]; }
 	const Quadrupole& quadrupole(unsigned int i) const { return _quadrupoles[i]; }
 
@@ -103,16 +100,7 @@ public:
 	/** functions to fix the LJTS after rc is read in the simulation*/
 	void updateAllLJcentersShift(double rc);
 
-	/** delete the last site stored in the vector -- these are used by the external generators*/
-	void deleteLJCenter() { _ljcenters.pop_back() ;}
-	void deleteCharge() { _charges.pop_back() ;}
-	void deleteDipole() { _dipoles.pop_back() ;}
-	void deleteQuadrupole() { _quadrupoles.pop_back() ;}
-
-
-	/**
-	 * To be called after sites have been deleted or the properties of sites have been changed.
-	 */
+	/** recalculate mass and moments of inertia from the sites */
 	void updateMassInertia();
 
 	/** write information to stream */
@@ -121,16 +109,12 @@ public:
 	void setE_trans(double E) { _E_trans = E; }
 	void setE_rot(double E) { _E_rot = E; }
 	void setT(double T) { _T = T; }
-	double E_trans() const { return _E_trans; }
-	double E_rot() const { return _E_rot; }
 	double E() const { return _E_trans + _E_rot; }
-	double T() const { return _T; }
 	void setName(std::string name) { _name = name; }
 	std::string getName() const { return _name; }
 
 	//! by Stefan Becker <stefan.becker@mv.uni-kl.de>
 	//! needed by the MegaMol output format
-	double getEps(unsigned int i) const {return _ljcenters[i].eps();}
 	double getSigma(unsigned int i) const {return _ljcenters[i].sigma();}
 
 	unsigned getLookUpId() const {
