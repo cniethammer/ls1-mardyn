@@ -30,6 +30,12 @@ void Adios2Reader::readXML(XMLfileUnits& xmlconfig) {
 	_step = -1;
 	xmlconfig.getNodeValue("adios2Step", _step);
 	Log::global_log->info() << "[Adios2Reader] step to load from input file: " << _step << std::endl;
+	_bufferSize = DEFAULT_BUFFER_SIZE;
+	xmlconfig.getNodeValue("buffersize", _bufferSize);
+	if (_bufferSize == 0) {
+		MARDYN_EXIT("[Adios2Reader] buffersize has to be larger than 0.");
+	}
+	Log::global_log->info() << "[Adios2Reader] Buffer size (mode rootOnly): " << _bufferSize << " bytes" << std::endl;
 
 	if (!mainInstance) initAdios2();
 };
@@ -94,16 +100,21 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 
 	std::variant<std::vector<float>, std::vector<double>> rx, ry, rz, vx, vy, vz, qw, qx, qy, qz, Lx, Ly, Lz;
 	std::vector<uint64_t> mol_id, comp_id;
-	// Root sends bufferSize particles in one MPI_Bcast to all nodes
-	uint64_t bufferSize = 1024;
 #ifdef ENABLE_MPI
 	MPI_Datatype mpi_Particle;
 	ParticleData::getMPIType(mpi_Particle);
+	constexpr uint64_t bytesPerParticle = sizeof(ParticleData);
+#else
+	// 2 ids and 13 floating point values (3r, 3v, 4q, 3L)
+	constexpr uint64_t bytesPerParticle = 2 * sizeof(uint64_t) + 13 * sizeof(double);
 #endif
 
-	auto num_reads = particle_count / bufferSize;
-	if (particle_count % bufferSize != 0) num_reads += 1;
-	Log::global_log->info() << "[Adios2Reader] Input is divided into " << num_reads << " sequential reads." << std::endl;
+	// Root reads the particles in blocks and sends each block in one MPI_Bcast to all processes.
+	// A block contains at least one particle, even if the buffer size is smaller than that.
+	const uint64_t maxParticlesPerRead = std::max<uint64_t>(_bufferSize / bytesPerParticle, 1);
+	const uint64_t num_reads = (particle_count + maxParticlesPerRead - 1) / maxParticlesPerRead;
+	Log::global_log->info() << "[Adios2Reader] Input is divided into " << num_reads << " sequential reads of up to "
+							<< maxParticlesPerRead << " particles." << std::endl;
 
 	auto variables = io->AvailableVariables();
 
@@ -144,13 +155,14 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 		}
 	}
 
-	for (int read = 0; read < num_reads; read++) {
+	for (uint64_t read = 0; read < num_reads; read++) {
 		Log::global_log->info() << "[Adios2Reader] Performing read " << read << std::endl;
-		const uint64_t offset = read * bufferSize;
-		if (read == num_reads - 1) bufferSize = particle_count % bufferSize;
+		const uint64_t offset = read * maxParticlesPerRead;
+		// the last block may be smaller
+		const uint64_t numParticlesToRead = std::min(maxParticlesPerRead, particle_count - offset);
 		if (domainDecomp->getRank() == 0) {
 			if (_single_precision) {
-				performInquire(variables, bufferSize, offset, std::get<std::vector<float>>(rx),
+				performInquire(variables, numParticlesToRead, offset, std::get<std::vector<float>>(rx),
 							   std::get<std::vector<float>>(ry), std::get<std::vector<float>>(rz),
 							   std::get<std::vector<float>>(vx), std::get<std::vector<float>>(vy),
 							   std::get<std::vector<float>>(vz), std::get<std::vector<float>>(qw),
@@ -158,7 +170,7 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 							   std::get<std::vector<float>>(qz), std::get<std::vector<float>>(Lx),
 							   std::get<std::vector<float>>(Ly), std::get<std::vector<float>>(Lz), mol_id, comp_id);
 			} else {
-				performInquire(variables, bufferSize, offset, std::get<std::vector<double>>(rx),
+				performInquire(variables, numParticlesToRead, offset, std::get<std::vector<double>>(rx),
 							   std::get<std::vector<double>>(ry), std::get<std::vector<double>>(rz),
 							   std::get<std::vector<double>>(vx), std::get<std::vector<double>>(vy),
 							   std::get<std::vector<double>>(vz), std::get<std::vector<double>>(qw),
@@ -205,9 +217,9 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 		Log::global_log->info() << "[Adios2Reader] Gathered components." << std::endl;
 
 #ifdef ENABLE_MPI
-		std::vector<ParticleData> particle_buff(bufferSize);
+		std::vector<ParticleData> particle_buff(numParticlesToRead);
 		if (domainDecomp->getRank() == 0) {
-			for (int i = 0; i < bufferSize; i++) {
+			for (int i = 0; i < numParticlesToRead; i++) {
 				Molecule m1;
 				if (_single_precision) {
 					m1 = fillMolecule(i, mol_id, comp_id, std::get<std::vector<float>>(rx),
@@ -229,9 +241,9 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 				ParticleData::MoleculeToParticleData(particle_buff[i], m1);
 			}
 		}
-		MPI_Bcast(particle_buff.data(), bufferSize, mpi_Particle, 0, domainDecomp->getCommunicator());
+		MPI_Bcast(particle_buff.data(), numParticlesToRead, mpi_Particle, 0, domainDecomp->getCommunicator());
 
-		for (int j = 0; j < bufferSize; j++) {
+		for (int j = 0; j < numParticlesToRead; j++) {
 			Molecule m =
 				Molecule(particle_buff[j].id, &_dcomponents[particle_buff[j].cid], particle_buff[j].r[0],
 						 particle_buff[j].r[1], particle_buff[j].r[2], particle_buff[j].v[0], particle_buff[j].v[1],
@@ -248,7 +260,7 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 									domain->getglobalRotDOF());
 		}
 #else
-		for (int i = 0; i < bufferSize; i++) {
+		for (int i = 0; i < numParticlesToRead; i++) {
 			Log::global_log->debug() << "[Adios2Reader] Processing particle " << offset + i << std::endl;
 			Molecule m;
 			if (_single_precision) {
@@ -292,7 +304,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 
     std::variant<std::vector<float>, std::vector<double>> rx, ry, rz, vx, vy, vz, qw, qx, qy, qz, Lx, Ly, Lz;
 	std::vector<uint64_t> mol_id, comp_id;
-	uint64_t bufferSize = particle_count / domainDecomp->getNumProcs();
+	uint64_t numParticlesToRead = particle_count / domainDecomp->getNumProcs();
     auto variables = io->AvailableVariables();
 
 	for (const auto &var : variables) {
@@ -332,21 +344,23 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 		}
 	}
 
-    uint64_t offset = domainDecomp->getRank() * bufferSize;
+    uint64_t offset = domainDecomp->getRank() * numParticlesToRead;
 	if (domainDecomp->getRank() == domainDecomp->getNumProcs() - 1) {
-		bufferSize = particle_count % bufferSize == 0 ? bufferSize : bufferSize + particle_count % bufferSize;
+		numParticlesToRead = particle_count % numParticlesToRead == 0
+								 ? numParticlesToRead
+								 : numParticlesToRead + particle_count % numParticlesToRead;
 	}
 
 	if (_single_precision) {
 		performInquire(
-			variables, bufferSize, offset, std::get<std::vector<float>>(rx), std::get<std::vector<float>>(ry),
+			variables, numParticlesToRead, offset, std::get<std::vector<float>>(rx), std::get<std::vector<float>>(ry),
 			std::get<std::vector<float>>(rz), std::get<std::vector<float>>(vx), std::get<std::vector<float>>(vy),
 			std::get<std::vector<float>>(vz), std::get<std::vector<float>>(qw), std::get<std::vector<float>>(qx),
 			std::get<std::vector<float>>(qy), std::get<std::vector<float>>(qz), std::get<std::vector<float>>(Lx),
 			std::get<std::vector<float>>(Ly), std::get<std::vector<float>>(Lz), mol_id, comp_id);
 	} else {
 		performInquire(
-			variables, bufferSize, offset, std::get<std::vector<double>>(rx), std::get<std::vector<double>>(ry),
+			variables, numParticlesToRead, offset, std::get<std::vector<double>>(rx), std::get<std::vector<double>>(ry),
 			std::get<std::vector<double>>(rz), std::get<std::vector<double>>(vx), std::get<std::vector<double>>(vy),
 			std::get<std::vector<double>>(vz), std::get<std::vector<double>>(qw), std::get<std::vector<double>>(qx),
 			std::get<std::vector<double>>(qy), std::get<std::vector<double>>(qz), std::get<std::vector<double>>(Lx),
@@ -363,7 +377,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 
 	std::vector<int> counts_array(domainDecomp->getNumProcs(), 0);
 	std::vector<int> displacements_array(domainDecomp->getNumProcs(), 0);
-	counts_array[domainDecomp->getRank()] = bufferSize;
+	counts_array[domainDecomp->getRank()] = numParticlesToRead;
 	displacements_array[domainDecomp->getRank()] = offset;
 	std::vector<int> recvBuffer(domainDecomp->getNumProcs(), 0);
 
@@ -374,7 +388,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 	displacements_array = recvBuffer;
 
 	global_component_ids.resize(particle_count);
-	MPI_Allgatherv(comp_id.data(), bufferSize, MPI_UINT64_T, global_component_ids.data(),
+	MPI_Allgatherv(comp_id.data(), numParticlesToRead, MPI_UINT64_T, global_component_ids.data(),
 				   counts_array.data(),
 				   displacements_array.data(), MPI_UINT64_T, domainDecomp->getCommunicator());
 #endif
@@ -416,7 +430,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 
 #ifdef ENABLE_MPI
 	std::vector<ParticleData> particle_buff(particle_count);
-	for (int i = 0; i < bufferSize; i++) {
+	for (int i = 0; i < numParticlesToRead; i++) {
     	Molecule m1;
 		if (_single_precision) {
 			m1 = fillMolecule(
@@ -437,7 +451,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
     }
 
 	Log::global_log->debug() << "[Adios2Reader] performing allgather" << std::endl;
-	MPI_Allgatherv(&particle_buff[offset], bufferSize, mpi_Particle, particle_buff.data(),
+	MPI_Allgatherv(&particle_buff[offset], numParticlesToRead, mpi_Particle, particle_buff.data(),
 				  counts_array.data(), displacements_array.data(),
 				  mpi_Particle,
 				  domainDecomp->getCommunicator());

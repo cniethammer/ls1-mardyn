@@ -56,6 +56,8 @@ public:
 	 --></adios2enginetype> <adios2step>INTEGER<!-- Step in the ADIOS2 file --></adios2step> <mode>STRING<!-- Possible
 	 options are rootOnly (only root node reads the data and broadcasts to all ranks) and parallelRead (each rank reads
 	 a portion of the data and distributes it so every rank holds all data) --></mode>
+				<buffersize>INTEGER<!-- Only for mode rootOnly: size in bytes of the blocks, in which the molecules are
+	 read and broadcast (default: 4194304, i.e. 4 MiB) --></buffersize>
 			</file>
 		</phasespacepoint>
 	   \endcode
@@ -75,6 +77,11 @@ private:
 	std::string _adios2enginetype;
 	std::string _mode;
 	int _step;
+	/// Default for _bufferSize. Large enough that latency does not matter for MPI_Bcast, but still small compared to
+	/// the memory of a process.
+	static constexpr uint64_t DEFAULT_BUFFER_SIZE = 4 * 1024 * 1024;
+	/// size in bytes of the particle blocks broadcast in mode rootOnly
+	uint64_t _bufferSize = DEFAULT_BUFFER_SIZE;
 	uint64_t particle_count;
 	std::vector<Component> _dcomponents;
 	double _simtime = 0.0;
@@ -96,28 +103,28 @@ private:
 		engine->Get<T>(advar, container);
 	}
 
-	/** @brief Read a variable from the provided ADIOS2 file using the provided offset and bufferSize.
-	 *   The offset and bufferSize point to a section of the data.
+	/** @brief Read a variable from the provided ADIOS2 file using the provided offset and count.
+	 *   The offset and count point to a section of the data.
 	 *
 	 *   @tparam T double or float depending on what is provided in the file
 	 *   @param var_name Name of the variable to read
 	 *   @param container Target for the actual data
-	 *   @param bufferSize Length of the current read
+	 *   @param count Length of the current read
 	 *   @param offset offset to the current read
 	 *
 	 */
 	template <typename T>
-	void doTheRead(const std::string var_name, std::vector<T>& container, const uint64_t bufferSize, const uint64_t offset) {
-		adios2::Dims readsize({bufferSize});
+	void doTheRead(const std::string var_name, std::vector<T>& container, const uint64_t count, const uint64_t offset) {
+		adios2::Dims readsize({count});
 		adios2::Dims offs({offset});
 
 		Log::global_log->debug() << "[Adios2Reader]: Var name " << var_name << std::endl;
 		auto advar = io->InquireVariable<T>(var_name);
 		advar.SetStepSelection({_step, 1});
-		Log::global_log->debug() << "[Adios2Reader]: buffer " << bufferSize << " offset " << offset << std::endl;
+		Log::global_log->debug() << "[Adios2Reader]: count " << count << " offset " << offset << std::endl;
 		for (auto entry : advar.Shape()) Log::global_log->debug() << "[Adios2Reader]: shape " << entry << std::endl;
 		advar.SetSelection(adios2::Box<adios2::Dims>(offs, readsize));
-		container.resize(bufferSize);
+		container.resize(count);
 		engine->Get<T>(advar, container);
 	}
 
@@ -143,7 +150,7 @@ private:
 	}
 
 	template <typename T>
-	void performInquire(std::map<std::string, adios2::Params> variables, uint64_t buffer, uint64_t offset,
+	void performInquire(std::map<std::string, adios2::Params> variables, uint64_t count, uint64_t offset,
 						std::vector<T>& rx, std::vector<T>& ry, std::vector<T>& rz, std::vector<T>& vx,
 						std::vector<T>& vy, std::vector<T>& vz, std::vector<T>& qw, std::vector<T>& qx,
 						std::vector<T>& qy, std::vector<T>& qz, std::vector<T>& Lx, std::vector<T>& Ly,
@@ -151,7 +158,7 @@ private:
 		for (auto var : variables) {
 			if (var.first == "rx") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, rx, buffer, offset);
+					doTheRead(var.first, rx, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Positions should be doubles or floats (for now)."
 										<< std::endl;
@@ -159,7 +166,7 @@ private:
 			}
 			if (var.first == "ry") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, ry, buffer, offset);
+					doTheRead(var.first, ry, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Positions should be doubles or floats (for now)."
 										<< std::endl;
@@ -167,7 +174,7 @@ private:
 			}
 			if (var.first == "rz") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, rz, buffer, offset);
+					doTheRead(var.first, rz, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Positions should be doubles or floats (for now)."
 										<< std::endl;
@@ -175,7 +182,7 @@ private:
 			}
 			if (var.first == "vx") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, vx, buffer, offset);
+					doTheRead(var.first, vx, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Velocities should be doubles or floats (for now)."
 										<< std::endl;
@@ -183,7 +190,7 @@ private:
 			}
 			if (var.first == "vy") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, vy, buffer, offset);
+					doTheRead(var.first, vy, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Velocities should be doubles or floats (for now)."
 										<< std::endl;
@@ -191,7 +198,7 @@ private:
 			}
 			if (var.first == "vz") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, vz, buffer, offset);
+					doTheRead(var.first, vz, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Velocities should be doubles or floats (for now)."
 										<< std::endl;
@@ -199,7 +206,7 @@ private:
 			}
 			if (var.first == "qw") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, qw, buffer, offset);
+					doTheRead(var.first, qw, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Quaternions should be doubles or floats (for now)."
 										<< std::endl;
@@ -207,7 +214,7 @@ private:
 			}
 			if (var.first == "qx") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, qx, buffer, offset);
+					doTheRead(var.first, qx, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Quaternions should be doubles or floats (for now)."
 										<< std::endl;
@@ -215,7 +222,7 @@ private:
 			}
 			if (var.first == "qy") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, qy, buffer, offset);
+					doTheRead(var.first, qy, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Quaternions should be doubles or floats (for now)."
 										<< std::endl;
@@ -223,7 +230,7 @@ private:
 			}
 			if (var.first == "qz") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, qz, buffer, offset);
+					doTheRead(var.first, qz, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Quaternions should be doubles or floats (for now)."
 										<< std::endl;
@@ -231,7 +238,7 @@ private:
 			}
 			if (var.first == "Lx") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, Lx, buffer, offset);
+					doTheRead(var.first, Lx, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Angular momentum should be doubles or floats (for now)."
 										<< std::endl;
@@ -239,7 +246,7 @@ private:
 			}
 			if (var.first == "Ly") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, Ly, buffer, offset);
+					doTheRead(var.first, Ly, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Angular momentum should be doubles or floats (for now)."
 										<< std::endl;
@@ -247,7 +254,7 @@ private:
 			}
 			if (var.first == "Lz") {
 				if (var.second["Type"] == "double" || var.second["Type"] == "float") {
-					doTheRead(var.first, Lz, buffer, offset);
+					doTheRead(var.first, Lz, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Angular momentum should be doubles or floats (for now)."
 										<< std::endl;
@@ -255,14 +262,14 @@ private:
 			}
 			if (var.first == "component_id") {
 				if (var.second["Type"] == "uint64_t") {
-					doTheRead(var.first, comp_id, buffer, offset);
+					doTheRead(var.first, comp_id, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Component ids should be uint64_t (for now)." << std::endl;
 				}
 			}
 			if (var.first == "molecule_id") {
 				if (var.second["Type"] == "uint64_t") {
-					doTheRead(var.first, mol_id, buffer, offset);
+					doTheRead(var.first, mol_id, count, offset);
 				} else {
 					Log::global_log->error() << "[Adios2Reader] Molecule ids should be uint64_t (for now)." << std::endl;
 				}
