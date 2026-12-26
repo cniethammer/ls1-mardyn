@@ -13,3 +13,7 @@ endif(ENABLE_AUTOPAS)
 
 add_subdirectory(mixingrules)
 
+if(ENABLE_UNIT_TESTS)
+    add_subdirectory(tests)
+endif(ENABLE_UNIT_TESTS)
+
