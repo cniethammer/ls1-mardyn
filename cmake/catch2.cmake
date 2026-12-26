@@ -20,7 +20,7 @@ endif()
 # with if(TARGET <name>) before using the target.
 #   SOURCES      source files of the test and all source files of MarDyn it needs, except for the
 #                logger: it is always added and Log::global_log is set up for the whole test run
-#   LIBRARIES    additional libraries the test links against
+#   LIBRARIES    additional libraries the test links against, e.g. mardyn_xml for reading XML
 #   TEST_PREFIX  prefix of the ctest names of the test cases (default: <name> without the suffix
 #                "Test", followed by a dot, e.g. "Site." for SiteTest)
 #

@@ -64,6 +64,7 @@ target_link_libraries(mardyn_settings INTERFACE
         ${CPPUNIT_LIB} # for unit tests
         ${AUTOPAS_LIB} # for autopas
         ${ALL_LIB}     # for ALL
+        rapidxml       # included by utils/xmlfile.h
         )
 
 if(ENABLE_MPI)
