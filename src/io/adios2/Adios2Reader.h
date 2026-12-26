@@ -62,9 +62,6 @@ public:
 	*/
 	void readXML(XMLfileUnits& xmlconfig) override;
 
-	void testInit(std::string infile = "mardyn.bp", int step = 0, std::string adios2enginetype = "BP4",
-				  std::string mode = "rootOnly");
-
 	unsigned long readPhaseSpace(ParticleContainer* particleContainer, Domain* domain, DomainDecompBase* domainDecomp) override;
 
 private:

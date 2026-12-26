@@ -1,8 +1,5 @@
 /*
  * Adios2Writer.cpp
- *
- *  Created on: April 2021
- *      Author: Tobias Rau, Matthias Heinen, Patrick Gralka, Christoph Niethammer, Simon Homes
  */
 #include "Adios2Writer.h"
 
@@ -154,27 +151,6 @@ void Adios2Writer::readXML(XMLfileUnits& xmlconfig) {
 	if (!_inst) initAdios2();
 }
 
-void Adios2Writer::testInit(std::vector<Component>& comps, const std::string outfile, const std::string adios2enginetype, const unsigned long writefrequency,
-							const std::string compression, const std::string compression_accuracy,
-							const std::string compression_rate) {
-	using std::endl;
-	_outputfile = outfile;
-	Log::global_log->info() << "[Adios2Writer] Outputfile: " << _outputfile << std::endl;
-	_adios2enginetype = adios2enginetype;
-	Log::global_log->info() << "[Adios2Writer] Adios2 engine type: " << _adios2enginetype << std::endl;
-	_writefrequency = writefrequency;
-	Log::global_log->info() << "[Adios2Writer] write frequency: " << _writefrequency << std::endl;
-	_compression = compression;
-	Log::global_log->info() << "[Adios2Writer] compression type: " << _compression << std::endl;
-	_compression_accuracy = compression_accuracy;
-	Log::global_log->info() << "[Adios2Writer] compression accuracy (SZ): " << _compression_accuracy << std::endl;
-	_compression_rate = compression_rate;
-	Log::global_log->info() << "[Adios2Writer] compression rate (ZFP): " << _compression_rate << std::endl;
-	_comps = comps;
-
-	if (!_inst) initAdios2();
-}
-
 void Adios2Writer::initAdios2() {
 	auto& domainDecomp = _simulation.domainDecomposition();
 
@@ -217,13 +193,8 @@ void Adios2Writer::initAdios2() {
 		_io->DefineAttribute<int>("num_processes", domainDecomp.getNumProcs());
 
 		/* Include number of components and component definitions */
-		std::vector<Component>* components;
-		if (_comps.empty()) {
-			_io->DefineAttribute<int>("num_components", _simulation.getEnsemble()->getComponents()->size());
-			components = _simulation.getEnsemble()->getComponents();
-		} else {
-			components = &_comps;
-		}
+		std::vector<Component>* components = _simulation.getEnsemble()->getComponents();
+		_io->DefineAttribute<int>("num_components", components->size());
 		for (auto& component : *components) {
 			// only write lj components (for now)
 			if (!component.ljcenters().empty()) {

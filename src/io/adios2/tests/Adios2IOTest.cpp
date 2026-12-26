@@ -2,206 +2,128 @@
  * Adios2IOTest.cpp
  *
  * Check whether an ADIOS2 checkpoint can be successfully written and read again.
- *
- *  Created on: July 2021
- *      Author: Heinen, Gralka, Rau, Homes
  */
-#include "Domain.h"
-#include "molecules/Quaternion.h"
-#include "particleContainer/ParticleContainer.h"
-#include "particleContainer/LinkedCells.h"
-#ifdef MARDYN_AUTOPAS
-#include "particleContainer/AutoPasContainer.h"
-#endif
-#include "parallel/DomainDecompBase.h"
-#include <iostream>
-#include <random>
-#include <filesystem>
-#include <numeric>
 
 #include "io/adios2/tests/Adios2IOTest.h"
-#include "io/adios2/Adios2Writer.h"
+
+#include <random>
+#include <string>
+
+#include "Domain.h"
+#include "Simulation.h"
+#include "ensemble/EnsembleBase.h"
 #include "io/adios2/Adios2Reader.h"
-
-#ifdef ENABLE_MPI
-#include "parallel/DomainDecomposition.h"
+#include "io/adios2/Adios2Writer.h"
+#include "molecules/Molecule.h"
+#include "parallel/DomainDecompBase.h"
+#include "particleContainer/ParticleContainer.h"
+#include "utils/xmlfileUnits.h"
+#ifdef MARDYN_AUTOPAS
+#include "particleContainer/AutoPasContainer.h"
+#else
+#include "particleContainer/LinkedCells.h"
 #endif
 
-#if !defined(ENABLE_REDUCED_MEMORY_MODE)
 TEST_SUITE_REGISTRATION(Adios2IOTest);
-#else
-#pragma message "Compilation Info: Adios2IOTest disabled in reduced memory mode."
-#endif
 
+Molecule Adios2IOTest::createMolecule(unsigned long id, Component& component) {
+	std::mt19937 rnd(id);
+	std::uniform_real_distribution<double> position(0., BOX_LENGTH);
+	std::uniform_real_distribution<double> velocity(-1., 1.);
 
-/*
- * Initialize test simulation
- */
-void Adios2IOTest::initParticles() {
-
-	_ids.resize(NUM_PARTICLES);
-	_positions.resize(NUM_PARTICLES);
-	_velocities.resize(NUM_PARTICLES);
-	_Ds.resize(NUM_PARTICLES);
-	_quaternions.resize(NUM_PARTICLES);
-
-	// init bbox
-	_box_lower = {0,0,0};
-	_box_upper = {10,10,10};
-
-	// init ids
-	std::iota(std::begin(_ids), std::end(_ids), 0);
-
-	// init positions
-    std::mt19937 rnd;
-    rnd.seed(666);
-    std::uniform_real_distribution<double> dist_pos(_box_lower[0], _box_upper[0]);
-    for (auto& pos : _positions) {
-		for (int i = 0; i < 3; ++i) {
-        	pos[i] = dist_pos(rnd);
-		}
-    }
-
-	// init component
-	_comp.resize(1);
-	_comp[0].setName("1CLJ");
-	_comp[0].addLJcenter(0,0,0,1,1,1);
-
-	// init velocities
-	std::uniform_real_distribution<double> dist_v(-1, 1);
-    for (auto& v : _velocities) {
-		for (int i = 0; i < 3; ++i) {
-        	v[i] = dist_v(rnd);
-		}
-    }
-
-	// init angular momentum
-    for (auto& D : _Ds) {
-		for (int i = 0; i < 3; ++i) {
-        	D[i] = dist_v(rnd);
-		}
-    }
-
-	// init quaternions
-	for (auto& q : _quaternions) {
-			q[0] = 1.0;
-			q[1] = 1.0;
-			q[2] = 0.0;
-			q[3] = 0.0;
-	}
+	// separate statements, as the evaluation order of function arguments is unspecified
+	const double rx = position(rnd);
+	const double ry = position(rnd);
+	const double rz = position(rnd);
+	const double vx = velocity(rnd);
+	const double vy = velocity(rnd);
+	const double vz = velocity(rnd);
+	return Molecule(id, &component, rx, ry, rz, vx, vy, vz);
 }
 
-
-/*
- * Actual test if a checkpoint can successfully be written.
- */
-void Adios2IOTest::testWriteCheckpoint() {
-	initParticles();
-
+std::unique_ptr<ParticleContainer> Adios2IOTest::createContainer() {
+	double boxMin[3];
+	double boxMax[3];
+	_domainDecomposition->getBoundingBoxMinMax(_domain, boxMin, boxMax);
 #ifdef MARDYN_AUTOPAS
-	auto particleContainer = std::make_shared<AutoPasContainer>(_cutoff);
-	particleContainer->rebuild(_box_lower.data(), _box_upper.data());
+	auto container = std::make_unique<AutoPasContainer>(CUTOFF);
+	container->rebuild(boxMin, boxMax);
+	return container;
 #else
-	auto particleContainer = std::make_shared<LinkedCells>(_box_lower.data(), _box_upper.data(), _cutoff);
+	return std::make_unique<LinkedCells>(boxMin, boxMax, CUTOFF);
 #endif
-
-	std::vector<Molecule> particles(NUM_PARTICLES);
-	for (int i = 0; i < particles.size(); ++i) {
-		particles[i].setid(_ids[i]);
-		particles[i].setComponent(&_comp[0]);
-		particles[i].setr(0,_positions[i][0]);
-		particles[i].setr(1,_positions[i][1]);
-		particles[i].setr(2,_positions[i][2]);
-		particles[i].setv(0,_velocities[i][0]);
-		particles[i].setv(1,_velocities[i][1]);
-		particles[i].setv(2,_velocities[i][2]);
-		Quaternion q(_quaternions[i][0], _quaternions[i][1], _quaternions[i][2], _quaternions[i][3]);
-		particles[i].setq(q);
-		particles[i].setD(0,_Ds[i][0]);
-		particles[i].setD(1,_Ds[i][1]);
-		particles[i].setD(2,_Ds[i][2]);
-	}
-	particleContainer->addParticles(particles);
-
-
-	auto adios2writer = std::make_shared<Adios2Writer>();
-	adios2writer->init(nullptr, nullptr, nullptr);
-	adios2writer->testInit(_comp ,_filename);
-	int ownrank = 0;
-	std::shared_ptr<DomainDecompBase> domaindecomp;
-#ifdef ENABLE_MPI
-	MPI_CHECK( MPI_Comm_rank(MPI_COMM_WORLD, &ownrank) );
-	Log::global_log->info() << "[Adios2IOTest] Creating standard domain decomposition ... " << std::endl;
-	domaindecomp = std::make_shared<DomainDecomposition>();
-#else
-	Log::global_log->info() << "[Adios2IOTest] Creating alibi domain decomposition ... " << std::endl;
-	domaindecomp = std::make_shared<DomainDecompBase>();
-#endif
-
-	Log::global_log->info() << "[Adios2IOTest] ParticleContainer num particles:"
-					   << particleContainer->getNumberOfParticles() << std::endl;
-
-	ASSERT_EQUAL(static_cast<unsigned long>(NUM_PARTICLES), particleContainer->getNumberOfParticles());
-
-	auto domain = std::make_shared<Domain>(ownrank);
-	domain->setGlobalLength(0, _box_upper[0]);
-	domain->setGlobalLength(1, _box_upper[1]);
-	domain->setGlobalLength(2, _box_upper[2]);
-	domain->updateglobalNumMolecules(particleContainer.get(), domaindecomp.get());
-	adios2writer->endStep(particleContainer.get(), domaindecomp.get(), domain.get(), 0);
-	adios2writer->finish(nullptr, nullptr, nullptr);
-
-	Log::global_log->info() << "[Adios2IOTest] Writing successful!" << std::endl;
-
-	ASSERT_EQUAL(true, std::filesystem::is_directory(_filename));
 }
 
+std::unique_ptr<ParticleContainer> Adios2IOTest::createFilledContainer(Component& component) {
+	auto container = createContainer();
+	for (unsigned long id = 0; id < NUM_PARTICLES; ++id) {
+		Molecule molecule = createMolecule(id, component);
+		// addParticle() would also accept molecules in the halo region
+		if (container->isInBoundingBox(molecule.r_arr().data())) {
+			container->addParticle(molecule);
+		}
+	}
+	return container;
+}
 
-/*
- * Actual test if a written checkpoint can successfully be read again.
- */
-void Adios2IOTest::testReadCheckpoint() {
-	initParticles();
-
-	int ownrank = 0;
-	int num_procs = 1;
-#ifdef ENABLE_MPI
-	MPI_CHECK(MPI_Comm_size(MPI_COMM_WORLD, &num_procs));
-	MPI_CHECK(MPI_Comm_rank(MPI_COMM_WORLD, &ownrank));
-#endif
-
-#ifdef MARDYN_AUTOPAS
-	_inputPatricleContainer = std::make_shared<AutoPasContainer>(_cutoff);
-	_inputPatricleContainer->rebuild(_box_lower.data(), _box_upper.data());
-#else
-	_inputPatricleContainer = std::make_shared<LinkedCells>(_box_lower.data(), _box_upper.data(), _cutoff);
-#endif
-
-
-	_inputDomain = std::make_shared<Domain>(ownrank);
-	_inputDomain->setGlobalLength(0, _box_upper[0]);
-	_inputDomain->setGlobalLength(1, _box_upper[1]);
-	_inputDomain->setGlobalLength(2, _box_upper[2]);
-	_inputDomainDecomp = std::make_shared<DomainDecompBase>();
-
-	auto adios2read = std::make_shared<Adios2Reader>();
-	adios2read->testInit(_filename);
-	unsigned long pcount = 0;
-	try {
-		pcount =
-			adios2read->readPhaseSpace(_inputPatricleContainer.get(), _inputDomain.get(), _inputDomainDecomp.get());
-	} catch (const std::exception& e) {
-		Log::global_log->error() << "[Adios2IOTest] exception: " << e.what() << std::endl;
+void Adios2IOTest::testWriteAndReadCheckpoint() {
+	for (int d = 0; d < 3; ++d) {
+		_domain->setGlobalLength(d, BOX_LENGTH);
 	}
 
-	ASSERT_EQUAL(static_cast<unsigned long>(NUM_PARTICLES * num_procs), pcount);
+	// Adios2Writer and Adios2Reader use the components of the ensemble
+	Component& component = _simulation.getEnsemble()->getComponents()->emplace_back();
+	component.setName("1CLJ");
+	component.addLJcenter(0, 0, 0, 1, 1, 1);
 
-	for (auto it = _inputPatricleContainer->iterator(ParticleIterator::ONLY_INNER_AND_BOUNDARY); it.isValid(); ++it) {
-		auto i  = it->getID();
-		for (int j = 0; j < 3; ++j) {
-			ASSERT_EQUAL(_positions[i][j], it->r(j));
-			ASSERT_EQUAL(_velocities[i][j], it->v(j));
-			ASSERT_EQUAL(_ids[i], it->getID());
+	const std::string filename = "adios2restart.bp";
+
+	// Write the checkpoint in its own scope, so that the writer and the original molecules are gone
+	// before reading and only the file is left.
+	{
+		auto container = createFilledContainer(component);
+		XMLfileUnits config;
+		config.initstring(("<writer><outputfile>" + filename + "</outputfile></writer>").c_str());
+		config.changecurrentnode("/writer");
+
+		Adios2Writer writer;
+		writer.readXML(config);
+		writer.init(container.get(), _domainDecomposition, _domain);
+		writer.endStep(container.get(), _domainDecomposition, _domain, 0);
+		writer.finish(container.get(), _domainDecomposition, _domain);
+	}
+
+	// Read the checkpoint into an empty container.
+	auto container = createContainer();
+	XMLfileUnits config;
+	config.initstring(("<reader><filename>" + filename + "</filename></reader>").c_str());
+	config.changecurrentnode("/reader");
+
+	Adios2Reader reader;
+	reader.readXML(config);
+	const unsigned long numParticlesInFile = reader.readPhaseSpace(container.get(), _domain, _domainDecomposition);
+	ASSERT_EQUAL(static_cast<unsigned long>(NUM_PARTICLES), numParticlesInFile);
+
+	// Every molecule has to be on exactly one process. assertDisjunctivity() alone does not check this:
+	// it only detects duplicate ids, but no missing molecules, and does nothing in builds without MPI.
+	// So check the total number of molecules, too. Only in builds without MPI, the same number of lost
+	// and duplicated molecules would remain undetected.
+	ASSERT_EQUAL(static_cast<unsigned long>(NUM_PARTICLES),
+				 _domain->getglobalNumMolecules(true, container.get(), _domainDecomposition));
+	_domainDecomposition->assertDisjunctivity(container.get());
+
+	// Adios2Writer may store floating point data in lower precision than the molecules do, so
+	// expect the original values rounded to the precision of the file.
+	auto asStored = [](double value) { return static_cast<double>(static_cast<Adios2Writer::PRECISION>(value)); };
+
+	for (auto it = container->iterator(ParticleIterator::ONLY_INNER_AND_BOUNDARY); it.isValid(); ++it) {
+		const unsigned long id = it->getID();
+		ASSERT_TRUE_MSG("unknown molecule id", id < NUM_PARTICLES);
+
+		const Molecule expected = createMolecule(id, component);
+		for (int d = 0; d < 3; ++d) {
+			ASSERT_EQUAL(asStored(expected.r(d)), it->r(d));
+			ASSERT_EQUAL(asStored(expected.v(d)), it->v(d));
 		}
 	}
 }

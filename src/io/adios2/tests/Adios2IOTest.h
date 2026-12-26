@@ -2,60 +2,50 @@
  * Adios2IOTest.h
  *
  * Check whether an ADIOS2 checkpoint can be successfully written and read again.
- *
- *  Created on: July 2021
- *      Author: Heinen, Gralka, Rau, Homes
  */
 #pragma once
 
-#include "utils/TestWithSimulationSetup.h"
+#include <memory>
+
 #include "molecules/Component.h"
-#include <vector>
-#include <array>
+#include "molecules/MoleculeForwardDeclaration.h"
+#include "utils/TestWithSimulationSetup.h"
+
+class ParticleContainer;
 
 class Adios2IOTest : public utils::TestWithSimulationSetup {
-
-	// declare testsuite inputFileTest
 	TEST_SUITE(Adios2IOTest);
-
-	// add a method which perform test
-	TEST_METHOD(testWriteCheckpoint);
-
-	// add a method which perform test
-	TEST_METHOD(testReadCheckpoint);
-
-	// end suite declaration
+	TEST_METHOD(testWriteAndReadCheckpoint);
 	TEST_SUITE_END();
 
 public:
 	Adios2IOTest() = default;
-	virtual ~Adios2IOTest() = default;
+	~Adios2IOTest() override = default;
 
-	void initParticles();
-
-	void testWriteCheckpoint();
-
-	void testReadCheckpoint();
+	/** @brief Write a checkpoint with Adios2Writer and read it again with Adios2Reader. */
+	void testWriteAndReadCheckpoint();
 
 private:
+	/** @brief Create the molecule with the given id and component.
+	 *
+	 * Position and velocity are random, but depend only on the id. So the expected molecule for any
+	 * id can be recreated on every process, without storing the molecules.
+	 *
+	 * @param component  has to outlive the molecule, which keeps a pointer to it
+	 */
+	static Molecule createMolecule(unsigned long id, Component& component);
 
-    constexpr static size_t NUM_PARTICLES = 5ul;
+	/** @brief Create an empty particle container covering the subdomain of this process. */
+	std::unique_ptr<ParticleContainer> createContainer();
 
-    std::vector<unsigned long> _ids;
-	std::vector<std::array<double,3>> _positions;
-	std::vector<std::array<double,3>> _velocities;
-	std::vector<std::array<double,3>> _Ds;
-	std::vector<std::array<double,4>> _quaternions;
-	std::array<double,3> _box_lower;
-	std::array<double,3> _box_upper;
+	/** @brief Create a particle container with those of the NUM_PARTICLES molecules, which are located
+	 * in the subdomain of this process.
+	 *
+	 * @param component  component of all molecules, has to outlive the container
+	 */
+	std::unique_ptr<ParticleContainer> createFilledContainer(Component& component);
 
-	std::vector<Component> _comp;
-
-	std::shared_ptr<ParticleContainer> _inputPatricleContainer;
-	std::shared_ptr<DomainDecompBase> _inputDomainDecomp;
-	std::shared_ptr<Domain> _inputDomain;
-
-	double _cutoff = 2.5;
-	std::string _filename = "adios2restart.bp";
-
+	static constexpr unsigned long NUM_PARTICLES = 100;
+	static constexpr double BOX_LENGTH = 10.;
+	static constexpr double CUTOFF = 2.5;
 };

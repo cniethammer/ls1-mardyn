@@ -1,8 +1,5 @@
 /*
  * Adios2Reader.cpp
- *
- *  Created on: April 2021
- *      Author: Tobias Rau, Matthias Heinen, Patrick Gralka, Christoph Niethammer, Simon Homes
  */
 
 #include "Adios2Reader.h"
@@ -36,20 +33,6 @@ void Adios2Reader::readXML(XMLfileUnits& xmlconfig) {
 
 	if (!mainInstance) initAdios2();
 };
-
-void Adios2Reader::testInit(std::string infile, int step, std::string adios2enginetype, std::string mode) {
-	using std::endl;
-	_inputfile = infile;
-	Log::global_log->info() << "[Adios2Reader] Inputfile: " << _inputfile << std::endl;
-	_adios2enginetype = adios2enginetype;
-	Log::global_log->info() << "[Adios2Reader] Adios2 engine type: " << _adios2enginetype << std::endl;
-	_step = step;
-	Log::global_log->info() << "[Adios2Reader] step to load from input file: " << _step << std::endl;
-	_mode = mode;
-	Log::global_log->info() << "[Adios2Reader] Input mode: " << _mode << std::endl;
-
-	if (!mainInstance) initAdios2();
-}
 
 unsigned long Adios2Reader::readPhaseSpace(ParticleContainer* particleContainer, Domain* domain,
 										   DomainDecompBase* domainDecomp) {

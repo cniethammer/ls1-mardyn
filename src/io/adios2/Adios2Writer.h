@@ -23,13 +23,14 @@
 #endif
 
 class Adios2Writer : public PluginBase {
+public:
+	/// floating point type of the particle data and boxes in the output file
 #ifdef MARDYN_DPDP
 	using PRECISION = double;
 #else
 	using PRECISION = float;
 #endif
 
-public:
 	Adios2Writer() = default;
 	~Adios2Writer() override = default;
 
@@ -52,11 +53,6 @@ public:
 	   \endcode
 	 */
 	void readXML(XMLfileUnits& xmlconfig) override;
-
-	void testInit(std::vector<Component>& comps, const std::string outfile = "mardyn.bp",
-				  const std::string adios2enginetype = "BP4", const unsigned long writefrequency = 50000,
-				  const std::string compression = "none", const std::string compression_accuracy = "0.00001",
-				  const std::string compression_rate = "8");
 
 	void beforeEventNewTimestep(ParticleContainer* particleContainer, DomainDecompBase* domainDecomp,
 								unsigned long simstep) override;
@@ -82,7 +78,6 @@ private:
 	void defineVariables(const uint64_t global, const uint64_t offset, const uint64_t local, const int numProcs,
 						 const int rank);
 	void initAdios2();
-	std::vector<Component> _comps;
 	// output filename, from XML
 	std::string _outputfile;
 	std::string _adios2enginetype;
