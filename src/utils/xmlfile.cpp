@@ -510,7 +510,7 @@ bool XMLfile::distributeXMLstring()
 	if(m_mpi_myrank!=m_mpi_rootrank)
 	{
 		m_xmldoc.parse<0>(buffer);
-		m_currentnode=Node(&m_xmldoc);
+		m_currentnode=Node(&m_xmldoc,"/");
 	}
 	else
 		status=false;
