@@ -225,11 +225,6 @@ public:
 		_e[1] = sin(theta_rad) * sin(phi_rad);
 		_e[2] = cos(theta_rad);
 	}
-	/** normalize the orientation vector */
-	void normalize_e() {
-		_abs = sqrt(ex()*ex() + ey()*ey() + ez()*ez());
-		for(int d = 0; d < 3; ++d) { _e[d] /= _abs; }
-	}
 
 protected:
     /** @brief Constructor
@@ -243,6 +238,41 @@ protected:
      */
 	OrientedSite(double x = 0., double y = 0., double z = 0., double m = 0., double ex = 0., double ey = 0., double ez = 0., double abs = 0.)
 		: Site(x, y, z, m), _e{{ex, ey, ez}}, _abs(abs) {}
+
+	/** @brief Read orientation and strength from the XML node with the given name.
+	 *
+	 * The orientation is given either by the polar angles theta and phi or by a vector, whose length is used as
+	 * strength if abs is not specified. Exits with an error if the orientation or the strength is missing.
+	 */
+	void readOrientationXML(XMLfileUnits& xmlconfig, const std::string& nodeName) {
+		double theta = 0.;
+		double phi = 0.;
+		const bool hasAngles = xmlconfig.getNodeValueReduced(nodeName + "/theta", theta) &&
+		                       xmlconfig.getNodeValueReduced(nodeName + "/phi", phi);
+		if (hasAngles) {
+			setOrientationVectorByPolarAngles(theta, phi);
+		} else {
+			xmlconfig.getNodeValueReduced(nodeName + "/x", _e[0]);
+			xmlconfig.getNodeValueReduced(nodeName + "/y", _e[1]);
+			xmlconfig.getNodeValueReduced(nodeName + "/z", _e[2]);
+			const double length = std::sqrt(_e[0] * _e[0] + _e[1] * _e[1] + _e[2] * _e[2]);
+			if (length == 0.) {
+				MARDYN_EXIT("Site '" + getName() + "': " + nodeName +
+				            " has no direction. Specify either theta and phi or a vector (x, y, z) other than zero.");
+			}
+			for (double& e : _e) {
+				e /= length;
+			}
+			_abs = length;  // default, if abs is not specified
+		}
+		const bool hasAbs = xmlconfig.getNodeValueReduced(nodeName + "/abs", _abs);
+		if (hasAngles && !hasAbs) {
+			MARDYN_EXIT("Site '" + getName() + "': " + nodeName +
+			            " is given by angles, but its strength abs is missing.");
+		}
+		Log::global_log->info() << "Site parameters: " << nodeName << " (ex, ey, ez) = (" << _e[0] << ", " << _e[1]
+		                        << ", " << _e[2] << "), abs = " << _abs << std::endl;
+	}
 
 	std::array<double, 3> _e;  /**< orientation vector @todo normalized!? */
 	double _abs;  /**< absolute value of the directed quantity */
@@ -288,21 +318,7 @@ public:
 	void readXML(XMLfileUnits& xmlconfig) {
 		Site::readXML(xmlconfig);
 		Log::global_log->info() << "Site type: Dipole" << std::endl;
-		bool bAngleInput = true;
-		double theta, phi;
-		bAngleInput = bAngleInput && xmlconfig.getNodeValueReduced("dipolemoment/theta", theta);
-		bAngleInput = bAngleInput && xmlconfig.getNodeValueReduced("dipolemoment/phi",   phi);
-		if(true == bAngleInput) {
-			this->setOrientationVectorByPolarAngles(theta, phi);
-		} else {
-			xmlconfig.getNodeValueReduced("dipolemoment/x", _e[0]);
-			xmlconfig.getNodeValueReduced("dipolemoment/y", _e[1]);
-			xmlconfig.getNodeValueReduced("dipolemoment/z", _e[2]);
-			normalize_e();
-		}
-		Log::global_log->info() << "Site parameters: dipole moment (ex, ey, ez) = (" << _e[0] << ", " << _e[1] << ", " << _e[2] << ")" << std::endl;
-		xmlconfig.getNodeValueReduced("dipolemoment/abs", _abs);
-		Log::global_log->info() << "Site parameters: dipole moment abs = " << _abs << std::endl;
+		readOrientationXML(xmlconfig, "dipolemoment");
 	}
 
 	double absMy() const { return abs(); }  /**< get the absolute value of the dipole moment. */
@@ -347,21 +363,7 @@ public:
 	void readXML(XMLfileUnits& xmlconfig) {
 		Site::readXML(xmlconfig);
 		Log::global_log->info() << "Site type: Quadrupole" << std::endl;
-		bool bAngleInput = true;
-		double theta, phi;
-		bAngleInput = bAngleInput && xmlconfig.getNodeValueReduced("quadrupolemoment/theta", theta);
-		bAngleInput = bAngleInput && xmlconfig.getNodeValueReduced("quadrupolemoment/phi",   phi);
-		if(true == bAngleInput) {
-			setOrientationVectorByPolarAngles(theta, phi);
-		} else {
-			xmlconfig.getNodeValueReduced("quadrupolemoment/x", _e[0]);
-			xmlconfig.getNodeValueReduced("quadrupolemoment/y", _e[1]);
-			xmlconfig.getNodeValueReduced("quadrupolemoment/z", _e[2]);
-			normalize_e();
-		}
-		Log::global_log->info() << "Site parameters: quadrupole moment (ex, ey, ez) = (" << _e[0] << ", " << _e[1] << ", " << _e[2] << ")" << std::endl;
-		xmlconfig.getNodeValueReduced("quadrupolemoment/abs", _abs);
-		Log::global_log->info() << "Site parameters: quadrupole moment (abs) = " << _abs << std::endl;
+		readOrientationXML(xmlconfig, "quadrupolemoment");
 	}
 
 	double absQ() const { return abs(); }  /**< get the absolute value of the quadrupole moment. */
