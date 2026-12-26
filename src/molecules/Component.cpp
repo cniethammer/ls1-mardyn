@@ -13,7 +13,6 @@ Component::Component(unsigned int id) {
 	_id = id;
 	_m = 0.;
 	_I[0] = _I[1] = _I[2] = _I[3] = _I[4] = _I[5] = 0.;
-	_rot_dof = 0;
 	_Ipa[0] = _Ipa[1] = _Ipa[2] = 0.;
 	_numMolecules = 0;
 	_T = 1.;
@@ -62,7 +61,6 @@ void Component::readXML(XMLfileUnits& xmlconfig) {
 			addDipole(dipoleSite);
 		} else if (siteType == "Stockmayer") {
 			_isStockmayer = true;
-			_rot_dof = 2;
 
 			_Ipa[0] = 1.0;
 			_Ipa[1] = 1.0;
@@ -88,11 +86,23 @@ void Component::readXML(XMLfileUnits& xmlconfig) {
 	}
 
 	if(auto inertiaNode = xmlconfig.scopedChangeCurrentNode("momentsofinertia")){
+		const std::array<double, 3> calculated = _Ipa;
 		double II[3];
 		if(xmlconfig.getNodeValueReduced("Ixx", II[0]) > 0) { setI11(II[0]); }
 		if(xmlconfig.getNodeValueReduced("Iyy", II[1]) > 0) { setI22(II[1]); }
 		if(xmlconfig.getNodeValueReduced("Izz", II[2]) > 0) { setI33(II[2]); }
 		Log::global_log->info() << "Using moments of inertia set in xml config: Ixx = " << I11() << " ; Iyy = " << I22() << " ; Izz = " << I33() << std::endl;
+
+		const std::array<std::string, 3> names = {"Ixx", "Iyy", "Izz"};
+		for (unsigned short d = 0; d < 3; ++d) {
+			if (_Ipa[d] == 0. && calculated[d] != 0.) {
+				Log::global_log->warning()
+				    << "Component '" << getName() << "': " << names[d]
+				    << " is set to 0 in the xml config, but the sites result in " << calculated[d]
+				    << ". The molecules will not rotate around this axis. Remove " << names[d]
+				    << " from the xml config to use the calculated value." << std::endl;
+			}
+		}
 	} else {
 		Log::global_log->info() << "Using calculated moments of inertia: Ixx = " << I11() << " ; Iyy = " << I22() << " ; Izz = " << I33() << std::endl;
 	}
@@ -165,12 +175,8 @@ void Component::updateMassInertia(Site& site) {
 	//	_I[5] -= m * y * z;
 		_I[5] -= site.m() * site.ry() * site.rz();
 
-		_rot_dof = 3;
-
-
 		for (unsigned short d = 0; d < 3; ++d) {
 			_Ipa[d] = _I[d];
-			if (_Ipa[d] == 0.) --_rot_dof;
 		}
 	}
 }

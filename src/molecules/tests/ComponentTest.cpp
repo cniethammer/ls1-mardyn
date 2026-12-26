@@ -140,3 +140,48 @@ TEST_CASE("LJ potential is shifted only for the LJ centers requesting it") {
 	CHECK_THAT(component.ljcenter(0).shift6(), WithinRel(0.1845703125, 1e-14));
 	CHECK(component.ljcenter(1).shift6() == 0.);
 }
+
+TEST_CASE("Moments of inertia given in XML determine the rotational degrees of freedom") {
+	XMLfileUnits config;
+	Component component;
+
+	SECTION("single center with a dipole") {
+		config.initstring(R"(
+			<moleculetype id="1" name="testcomponent">
+				<site type="LJ126" id="1"> <mass>1</mass> <sigma>1</sigma> <epsilon>1</epsilon> </site>
+				<site type="Dipole" id="2">
+					<dipolemoment> <x>0</x> <y>0</y> <z>1</z> </dipolemoment>
+				</site>
+				<momentsofinertia> <Ixx>1.5</Ixx> <Iyy>2.5</Iyy> <Izz>0</Izz> </momentsofinertia>
+			</moleculetype>)");
+		config.changecurrentnode("/moleculetype");
+		component.readXML(config);
+
+		CHECK(component.I11() == 1.5);
+		CHECK(component.I22() == 2.5);
+		CHECK(component.I33() == 0.);
+		CHECK(component.getRotationalDegreesOfFreedom() == 2);
+	}
+
+	SECTION("rotation disabled for a linear molecule") {
+		config.initstring(R"(
+			<moleculetype id="1" name="testcomponent">
+				<site type="LJ126" id="1">
+					<coords> <x>0</x> <y>0</y> <z>-1</z> </coords>
+					<mass>1</mass> <sigma>1</sigma> <epsilon>1</epsilon>
+				</site>
+				<site type="LJ126" id="2">
+					<coords> <x>0</x> <y>0</y> <z>1</z> </coords>
+					<mass>1</mass> <sigma>1</sigma> <epsilon>1</epsilon>
+				</site>
+				<momentsofinertia> <Ixx>0</Ixx> <Iyy>0</Iyy> <Izz>0</Izz> </momentsofinertia>
+			</moleculetype>)");
+		config.changecurrentnode("/moleculetype");
+		component.readXML(config);
+
+		CHECK(component.I11() == 0.);
+		CHECK(component.I22() == 0.);
+		CHECK(component.I33() == 0.);
+		CHECK(component.getRotationalDegreesOfFreedom() == 0);
+	}
+}

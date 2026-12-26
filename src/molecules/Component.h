@@ -58,8 +58,10 @@ public:
 	void setI22(double I) { _Ipa[1]=I; }
 	void setI33(double I) { _Ipa[2]=I; }
 
-	/** get number of rotational degrees of freedom */
-	unsigned int getRotationalDegreesOfFreedom() const { return _rot_dof; }
+	/** get number of rotational degrees of freedom, i.e. the number of moments of inertia different from zero */
+	unsigned int getRotationalDegreesOfFreedom() const {
+		return (_Ipa[0] != 0. ? 1 : 0) + (_Ipa[1] != 0. ? 1 : 0) + (_Ipa[2] != 0. ? 1 : 0);
+	}
 
 	/** @brief Check if the orientation or rotation of molecules of this component has any effect.
 	 *
@@ -145,7 +147,6 @@ private:
 	 */
 	std::array<double, 6> _I;
 	std::array<double, 3> _Ipa; /**< moments of inertia for principal axes */
-	unsigned long _rot_dof; /**< number of rotational degrees of freedom */
 
 	/* cached values, set by ensemble class! */
 	unsigned long _numMolecules; // number of molecules for this molecule type
