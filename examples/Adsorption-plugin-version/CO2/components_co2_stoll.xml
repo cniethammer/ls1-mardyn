@@ -22,10 +22,5 @@
      <abs>-322.873584174177</abs>
    </quadrupolemoment>
   </site>
-  <momentsofinertia rotaxes="xyz">
-   <Ixx>0</Ixx>
-   <Iyy>0</Iyy>
-   <Izz>0</Izz>
-  </momentsofinertia>
  </moleculetype>
 </components>
