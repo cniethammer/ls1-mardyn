@@ -3,6 +3,7 @@
  */
 #include "Adios2Writer.h"
 
+#include <algorithm>
 #include <numeric>
 
 #include "Domain.h"
@@ -42,7 +43,7 @@ void Adios2Writer::resetContainers() {
 	_vars[vx_name] = std::vector<PRECISION>();
 	_vars[vy_name] = std::vector<PRECISION>();
 	_vars[vz_name] = std::vector<PRECISION>();
-	if (!_singleCenter) {
+	if (_writeOrientation) {
 		_vars[qw_name] = std::vector<PRECISION>();
 		_vars[qx_name] = std::vector<PRECISION>();
 		_vars[qy_name] = std::vector<PRECISION>();
@@ -195,11 +196,13 @@ void Adios2Writer::initAdios2() {
 		/* Include number of components and component definitions */
 		std::vector<Component>* components = _simulation.getEnsemble()->getComponents();
 		_io->DefineAttribute<int>("num_components", components->size());
+		// all molecules in the file have the same variables, so one component with orientation is enough
+		_writeOrientation = std::any_of(components->begin(), components->end(),
+										[](const Component& component) { return component.hasOrientation(); });
 		for (auto& component : *components) {
 			// only write lj components (for now)
 			if (!component.ljcenters().empty()) {
 				auto sites = component.ljcenters();
-				_singleCenter = _singleCenter && sites.size() <= 1;
 				std::vector<std::string> component_elements_vec;
 				component_elements_vec.reserve(sites.size());
 				for (auto& site : sites) {
@@ -299,7 +302,7 @@ void Adios2Writer::endStep(ParticleContainer* particleContainer, DomainDecompBas
 		std::get<std::vector<PRECISION>>(_vars[vx_name]).emplace_back(m->v(0));
 		std::get<std::vector<PRECISION>>(_vars[vy_name]).emplace_back(m->v(1));
 		std::get<std::vector<PRECISION>>(_vars[vz_name]).emplace_back(m->v(2));
-		if (!_singleCenter) {
+		if (_writeOrientation) {
 			auto q = m->q();
 			std::get<std::vector<PRECISION>>(_vars[qw_name]).emplace_back(q.qw());
 			std::get<std::vector<PRECISION>>(_vars[qx_name]).emplace_back(q.qx());

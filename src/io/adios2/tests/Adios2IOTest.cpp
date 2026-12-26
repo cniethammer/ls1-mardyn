@@ -15,6 +15,7 @@
 #include "io/adios2/Adios2Reader.h"
 #include "io/adios2/Adios2Writer.h"
 #include "molecules/Molecule.h"
+#include "molecules/Quaternion.h"
 #include "parallel/DomainDecompBase.h"
 #include "particleContainer/ParticleContainer.h"
 #include "utils/xmlfileUnits.h"
@@ -38,7 +39,31 @@ Molecule Adios2IOTest::createMolecule(unsigned long id, Component& component) {
 	const double vx = velocity(rnd);
 	const double vy = velocity(rnd);
 	const double vz = velocity(rnd);
-	return Molecule(id, &component, rx, ry, rz, vx, vy, vz);
+	Molecule molecule(id, &component, rx, ry, rz, vx, vy, vz);
+
+	if (component.hasOrientation()) {
+		std::uniform_real_distribution<double> orientation(-1., 1.);
+		const double qw = orientation(rnd);
+		const double qx = orientation(rnd);
+		const double qy = orientation(rnd);
+		const double qz = orientation(rnd);
+		Quaternion q(qw, qx, qy, qz);
+		q.normalize();
+		molecule.setq(q);
+
+		std::uniform_real_distribution<double> angularMomentum(-1., 1.);
+		for (int d = 0; d < 3; ++d) {
+			molecule.setD(d, angularMomentum(rnd));
+		}
+	}
+	return molecule;
+}
+
+Component& Adios2IOTest::addComponent(const std::string& name) {
+	// Adios2Writer and Adios2Reader use the components of the ensemble
+	Component& component = _simulation.getEnsemble()->getComponents()->emplace_back();
+	component.setName(name);
+	return component;
 }
 
 std::unique_ptr<ParticleContainer> Adios2IOTest::createContainer() {
@@ -66,15 +91,26 @@ std::unique_ptr<ParticleContainer> Adios2IOTest::createFilledContainer(Component
 	return container;
 }
 
-void Adios2IOTest::testWriteAndReadCheckpoint() {
+void Adios2IOTest::testSingleCenter() {
+	Component& component = addComponent("1CLJ");
+	component.addLJcenter(0, 0, 0, 1, 1, 1);
+	ASSERT_TRUE(!component.hasOrientation());
+	checkRoundTrip(component);
+}
+
+void Adios2IOTest::testMultiCenter() {
+	Component& component = addComponent("1CLJ1D1Q");
+	component.addLJcenter(0, 0, 0, 1, 1, 1);
+	component.addDipole(0, 0, -0.5, 0, 0, 1, 1);
+	component.addQuadrupole(0, 0, 0.5, 0, 0, 1, 1);
+	ASSERT_TRUE(component.hasOrientation());
+	checkRoundTrip(component);
+}
+
+void Adios2IOTest::checkRoundTrip(Component& component) {
 	for (int d = 0; d < 3; ++d) {
 		_domain->setGlobalLength(d, BOX_LENGTH);
 	}
-
-	// Adios2Writer and Adios2Reader use the components of the ensemble
-	Component& component = _simulation.getEnsemble()->getComponents()->emplace_back();
-	component.setName("1CLJ");
-	component.addLJcenter(0, 0, 0, 1, 1, 1);
 
 	const std::string filename = "adios2restart.bp";
 
@@ -124,6 +160,11 @@ void Adios2IOTest::testWriteAndReadCheckpoint() {
 		for (int d = 0; d < 3; ++d) {
 			ASSERT_EQUAL(asStored(expected.r(d)), it->r(d));
 			ASSERT_EQUAL(asStored(expected.v(d)), it->v(d));
+			ASSERT_EQUAL(asStored(expected.D(d)), it->D(d));
 		}
+		ASSERT_EQUAL(asStored(expected.q().qw()), it->q().qw());
+		ASSERT_EQUAL(asStored(expected.q().qx()), it->q().qx());
+		ASSERT_EQUAL(asStored(expected.q().qy()), it->q().qy());
+		ASSERT_EQUAL(asStored(expected.q().qz()), it->q().qz());
 	}
 }

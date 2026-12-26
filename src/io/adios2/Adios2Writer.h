@@ -95,6 +95,7 @@ private:
 	std::shared_ptr<adios2::Engine> _engine;
 	std::shared_ptr<adios2::IO> _io;
 	adios2::Operator _compressionOperator;
-	bool _singleCenter = true;
+	/// whether orientation (q) and angular momentum (L) are written, i.e. if they matter for any of the components
+	bool _writeOrientation = false;
 };
 #endif /* ADIOS2_WRITER_H_*/
