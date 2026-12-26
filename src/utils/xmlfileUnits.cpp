@@ -372,6 +372,13 @@ void XMLfileUnits::ValueUnit::initialize(double value,const std::string& symbol)
 
 //------------------------------------------------------------------------------
 
+XMLfileUnits::XMLfileUnits()
+{
+	for (auto& refunit : m_refunits) {
+		refunit = ValueUnit(1., "");
+	}
+}
+
 XMLfileUnits::XMLfileUnits(const std::string& filepath)
 	: XMLfile(filepath)
 {

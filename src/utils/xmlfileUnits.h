@@ -121,6 +121,10 @@ public:
 	};
 //-XMLfileUnits::ValueUnit======================================================
 
+	/// \brief constructor for an empty XML object, to be filled with initstring()
+	/// All reference units are 1, <refunits> is evaluated only when reading from a file.
+	XMLfileUnits();
+
 	XMLfileUnits(const std::string& filepath);
 
 	unsigned long getNodeValueUnit(const char* nodepath, ValueUnit& value) const;
