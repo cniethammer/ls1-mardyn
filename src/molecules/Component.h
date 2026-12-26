@@ -61,6 +61,13 @@ public:
 	/** get number of rotational degrees of freedom */
 	unsigned int getRotationalDegreesOfFreedom() const { return _rot_dof; }
 
+	/** @brief Check if the orientation or rotation of molecules of this component has any effect.
+	 *
+	 * This is not the case only for molecules without moments of inertia, which consist of LJ centers and
+	 * charges located in the center of mass.
+	 */
+	bool hasOrientation() const;
+
 	const std::vector<LJcenter>& ljcenters() const { return _ljcenters; }
 	LJcenter& ljcenter(unsigned int i) { return _ljcenters[i]; }
 	const LJcenter& ljcenter(unsigned int i) const { return _ljcenters[i]; }

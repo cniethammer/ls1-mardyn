@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <iomanip>
 
@@ -172,6 +173,15 @@ void Component::updateMassInertia(Site& site) {
 			if (_Ipa[d] == 0.) --_rot_dof;
 		}
 	}
+}
+
+bool Component::hasOrientation() const {
+	if (_Ipa[0] != 0. || _Ipa[1] != 0. || _Ipa[2] != 0.) return true;
+	if (!_dipoles.empty() || !_quadrupoles.empty()) return true;
+
+	auto isOffCenter = [](const Site& site) { return site.rx() != 0. || site.ry() != 0. || site.rz() != 0.; };
+	return std::any_of(_ljcenters.begin(), _ljcenters.end(), isOffCenter) ||
+		   std::any_of(_charges.begin(), _charges.end(), isOffCenter);
 }
 
 void Component::addCharge(double x, double y, double z, double m, double q) {
