@@ -7,28 +7,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_vector.hpp>
-#include <catch2/reporters/catch_reporter_event_listener.hpp>
-#include <catch2/reporters/catch_reporter_registrars.hpp>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "plugins/PluginFactory.h"
-#include "utils/Logger.h"
 
 namespace {
-
-/** @brief Provide the global logger used by PluginFactory for the whole test run. */
-class GlobalLogListener : public Catch::EventListenerBase {
-public:
-	using Catch::EventListenerBase::EventListenerBase;
-
-	void testRunStarting(Catch::TestRunInfo const&) override {
-		Log::global_log = std::make_unique<Log::Logger>(Log::Error);
-	}
-
-	void testRunEnded(Catch::TestRunStats const&) override { Log::global_log.reset(); }
-};
 
 /** @brief Plugin interface used for testing; mimics the requirements on T. */
 class DummyPluginBase {
@@ -66,8 +51,6 @@ public:
 };
 
 }  // namespace
-
-CATCH_REGISTER_LISTENER(GlobalLogListener)
 
 TEST_CASE("A new factory has no plugins", "[PluginFactory]") {
 	PluginFactory<DummyPluginBase> factory;

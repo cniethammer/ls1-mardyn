@@ -57,6 +57,8 @@ include(armadillo)
 include(vtk)
 # include cppunit module
 include(cppunit)
+# include catch2 module (uses ENABLE_UNIT_TESTS from the cppunit module)
+include(catch2)
 # include bhfmm module
 include(bhfmm)
 # include ALL load balanding library

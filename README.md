@@ -96,6 +96,8 @@ ls1-MarDyn uses [CTest](https://cmake.org/cmake/help/latest/manual/ctest.1.html)
 cmake -B build/ -S . -DENABLE_UNIT_TESTS=ON
 ```
 
+Some of the unit tests additionally require [Catch2](https://github.com/catchorg/Catch2) version 3 and are skipped if it is not found.
+
 The integration tests are built together with the unit tests and can be left out with `-DENABLE_INTEGRATION_TESTS=OFF`. To disable all tests, use the standard CMake option `BUILD_TESTING`:
 ```sh
 cmake -B build/ -S . -DBUILD_TESTING=OFF
