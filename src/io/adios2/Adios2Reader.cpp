@@ -304,7 +304,6 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 
     std::variant<std::vector<float>, std::vector<double>> rx, ry, rz, vx, vy, vz, qw, qx, qy, qz, Lx, Ly, Lz;
 	std::vector<uint64_t> mol_id, comp_id;
-	uint64_t numParticlesToRead = particle_count / domainDecomp->getNumProcs();
     auto variables = io->AvailableVariables();
 
 	for (const auto &var : variables) {
@@ -344,12 +343,12 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 		}
 	}
 
-    uint64_t offset = domainDecomp->getRank() * numParticlesToRead;
-	if (domainDecomp->getRank() == domainDecomp->getNumProcs() - 1) {
-		numParticlesToRead = particle_count % numParticlesToRead == 0
-								 ? numParticlesToRead
-								 : numParticlesToRead + particle_count % numParticlesToRead;
-	}
+	// Each process reads a contiguous part of the particles in the file, from its own first particle up to the
+	// first one of the next process. The sizes of these parts differ by at most one.
+	const uint64_t numProcs = domainDecomp->getNumProcs();
+	auto firstParticleOfRank = [&](uint64_t rank) { return particle_count * rank / numProcs; };
+	const uint64_t offset = firstParticleOfRank(domainDecomp->getRank());
+	const uint64_t numParticlesToRead = firstParticleOfRank(domainDecomp->getRank() + 1) - offset;
 
 	if (_single_precision) {
 		performInquire(
@@ -375,17 +374,12 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 	MPI_Datatype mpi_Particle;
 	ParticleData::getMPIType(mpi_Particle);
 
-	std::vector<int> counts_array(domainDecomp->getNumProcs(), 0);
-	std::vector<int> displacements_array(domainDecomp->getNumProcs(), 0);
-	counts_array[domainDecomp->getRank()] = numParticlesToRead;
-	displacements_array[domainDecomp->getRank()] = offset;
-	std::vector<int> recvBuffer(domainDecomp->getNumProcs(), 0);
-
-	MPI_Allgather(&counts_array[domainDecomp->getRank()], 1, MPI_INT, recvBuffer.data(), 1, MPI_INT, domainDecomp->getCommunicator());
-	counts_array = recvBuffer;
-	MPI_Allgather(&displacements_array[domainDecomp->getRank()], 1, MPI_INT, recvBuffer.data(), 1, MPI_INT,
-				  domainDecomp->getCommunicator());
-	displacements_array = recvBuffer;
+	std::vector<int> counts_array(numProcs);
+	std::vector<int> displacements_array(numProcs);
+	for (uint64_t rank = 0; rank < numProcs; ++rank) {
+		displacements_array[rank] = firstParticleOfRank(rank);
+		counts_array[rank] = firstParticleOfRank(rank + 1) - firstParticleOfRank(rank);
+	}
 
 	global_component_ids.resize(particle_count);
 	MPI_Allgatherv(comp_id.data(), numParticlesToRead, MPI_UINT64_T, global_component_ids.data(),
@@ -451,10 +445,10 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
     }
 
 	Log::global_log->debug() << "[Adios2Reader] performing allgather" << std::endl;
-	MPI_Allgatherv(&particle_buff[offset], numParticlesToRead, mpi_Particle, particle_buff.data(),
-				  counts_array.data(), displacements_array.data(),
-				  mpi_Particle,
-				  domainDecomp->getCommunicator());
+	// MPI_IN_PLACE: the particles read by this process are already at their final position in particle_buff, and
+	// MPI does not allow to pass the same memory as send and receive buffer.
+	MPI_Allgatherv(MPI_IN_PLACE, 0, MPI_DATATYPE_NULL, particle_buff.data(), counts_array.data(),
+	               displacements_array.data(), mpi_Particle, domainDecomp->getCommunicator());
 	for (int j = 0; j < particle_buff.size(); j++) {
 		Molecule m = Molecule(particle_buff[j].id, &_dcomponents[particle_buff[j].cid], particle_buff[j].r[0],
 							  particle_buff[j].r[1], particle_buff[j].r[2], particle_buff[j].v[0], particle_buff[j].v[1],

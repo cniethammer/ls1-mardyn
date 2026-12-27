@@ -117,6 +117,10 @@ private:
 	 */
 	template <typename T>
 	void doTheRead(const std::string var_name, std::vector<T>& container, const uint64_t count, const uint64_t offset) {
+		container.resize(count);
+		if (count == 0)
+			return;  // ADIOS2 fails when reading an empty selection
+
 		adios2::Dims readsize({count});
 		adios2::Dims offs({offset});
 
@@ -126,7 +130,6 @@ private:
 		Log::global_log->debug() << "[Adios2Reader]: count " << count << " offset " << offset << std::endl;
 		for (auto entry : advar.Shape()) Log::global_log->debug() << "[Adios2Reader]: shape " << entry << std::endl;
 		advar.SetSelection(adios2::Box<adios2::Dims>(offs, readsize));
-		container.resize(count);
 		engine->Get<T>(advar, container);
 	}
 

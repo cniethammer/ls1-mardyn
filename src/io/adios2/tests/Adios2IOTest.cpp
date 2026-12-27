@@ -79,9 +79,10 @@ std::unique_ptr<ParticleContainer> Adios2IOTest::createContainer() {
 #endif
 }
 
-std::unique_ptr<ParticleContainer> Adios2IOTest::createFilledContainer(Component& component) {
+std::unique_ptr<ParticleContainer> Adios2IOTest::createFilledContainer(Component& component,
+                                                                       unsigned long numParticles) {
 	auto container = createContainer();
-	for (unsigned long id = 0; id < NUM_PARTICLES; ++id) {
+	for (unsigned long id = 0; id < numParticles; ++id) {
 		Molecule molecule = createMolecule(id, component);
 		// addParticle() would also accept molecules in the halo region
 		if (container->isInBoundingBox(molecule.r_arr().data())) {
@@ -95,7 +96,7 @@ void Adios2IOTest::testSingleCenter() {
 	Component& component = addComponent("1CLJ");
 	component.addLJcenter(0, 0, 0, 1, 1, 1);
 	ASSERT_TRUE(!component.hasOrientation());
-	checkRoundTrip(component);
+	checkRoundTrip(component, "rootOnly", 100);
 }
 
 void Adios2IOTest::testMultiCenter() {
@@ -104,10 +105,20 @@ void Adios2IOTest::testMultiCenter() {
 	component.addDipole(0, 0, -0.5, 0, 0, 1, 1);
 	component.addQuadrupole(0, 0, 0.5, 0, 0, 1, 1);
 	ASSERT_TRUE(component.hasOrientation());
-	checkRoundTrip(component);
+	checkRoundTrip(component, "rootOnly", 100);
 }
 
-void Adios2IOTest::checkRoundTrip(Component& component) {
+void Adios2IOTest::testParallelRead() {
+	Component& component = addComponent("1CLJ");
+	component.addLJcenter(0, 0, 0, 1, 1, 1);
+	checkRoundTrip(component, "parallelRead", 100);
+	// 4 processes: 2 molecules per process and a remainder of 3
+	checkRoundTrip(component, "parallelRead", 11);
+	// 4 processes: some of them read no molecules
+	checkRoundTrip(component, "parallelRead", 2);
+}
+
+void Adios2IOTest::checkRoundTrip(Component& component, const std::string& readMode, unsigned long numParticles) {
 	for (int d = 0; d < 3; ++d) {
 		_domain->setGlobalLength(d, BOX_LENGTH);
 	}
@@ -117,7 +128,7 @@ void Adios2IOTest::checkRoundTrip(Component& component) {
 	// Write the checkpoint in its own scope, so that the writer and the original molecules are gone
 	// before reading and only the file is left.
 	{
-		auto container = createFilledContainer(component);
+		auto container = createFilledContainer(component, numParticles);
 		XMLfileUnits config;
 		config.initstring(("<writer><outputfile>" + filename + "</outputfile></writer>").c_str());
 		config.changecurrentnode("/writer");
@@ -132,20 +143,19 @@ void Adios2IOTest::checkRoundTrip(Component& component) {
 	// Read the checkpoint into an empty container.
 	auto container = createContainer();
 	XMLfileUnits config;
-	config.initstring(("<reader><filename>" + filename + "</filename></reader>").c_str());
+	config.initstring(("<reader><filename>" + filename + "</filename><mode>" + readMode + "</mode></reader>").c_str());
 	config.changecurrentnode("/reader");
 
 	Adios2Reader reader;
 	reader.readXML(config);
 	const unsigned long numParticlesInFile = reader.readPhaseSpace(container.get(), _domain, _domainDecomposition);
-	ASSERT_EQUAL(static_cast<unsigned long>(NUM_PARTICLES), numParticlesInFile);
+	ASSERT_EQUAL(numParticles, numParticlesInFile);
 
 	// Every molecule has to be on exactly one process. assertDisjunctivity() alone does not check this:
 	// it only detects duplicate ids, but no missing molecules, and does nothing in builds without MPI.
 	// So check the total number of molecules, too. Only in builds without MPI, the same number of lost
 	// and duplicated molecules would remain undetected.
-	ASSERT_EQUAL(static_cast<unsigned long>(NUM_PARTICLES),
-				 _domain->getglobalNumMolecules(true, container.get(), _domainDecomposition));
+	ASSERT_EQUAL(numParticles, _domain->getglobalNumMolecules(true, container.get(), _domainDecomposition));
 	_domainDecomposition->assertDisjunctivity(container.get());
 
 	// Adios2Writer may store floating point data in lower precision than the molecules do, so
@@ -154,7 +164,7 @@ void Adios2IOTest::checkRoundTrip(Component& component) {
 
 	for (auto it = container->iterator(ParticleIterator::ONLY_INNER_AND_BOUNDARY); it.isValid(); ++it) {
 		const unsigned long id = it->getID();
-		ASSERT_TRUE_MSG("unknown molecule id", id < NUM_PARTICLES);
+		ASSERT_TRUE_MSG("unknown molecule id", id < numParticles);
 
 		const Molecule expected = createMolecule(id, component);
 		for (int d = 0; d < 3; ++d) {
