@@ -106,8 +106,9 @@ public:
 	         <timerForLoad_AveragingLength>UINT</timerForLoad_AveragingLength><!-- Defines how many time measurements should be averaged as input for the load balancing.-->
 	       </parallelisation>
 	       <thermostats>
-	         <thermostat type='VelocityScaling' componentId=STRING><!-- componentId can be component id or 'global' -->
-	           <temperature>DOUBLE</temperature>
+	         <!-- global thermostat, see TemperatureControl for thermostats for single components or regions -->
+	         <thermostat type='VelocityScaling'>
+	           <temperature>DOUBLE</temperature><!-- default: temperature of the ensemble -->
 	         </thermostat>
 	       </thermostats>
 	     </algorithm>

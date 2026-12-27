@@ -497,31 +497,28 @@ void Simulation::readXML(XMLfileUnits& xmlconfig) {
 			XMLfile::Query query = xmlconfig.query("thermostat");
 			numThermostats = query.card();
 			Log::global_log->info() << "Number of thermostats: " << numThermostats << std::endl;
-			if(numThermostats > 1) {
-				Log::global_log->info() << "Enabling component wise thermostat" << std::endl;
-				_velocityScalingThermostat.enableComponentwise();
-			}
+			bool hasVelocityScaling = false;
 			XMLfile::Query::const_iterator thermostatIter;
 			for( thermostatIter = query.begin(); thermostatIter; thermostatIter++ ) {
 				auto thermostatNode = xmlconfig.scopedChangeCurrentNode(thermostatIter);
 				std::string thermostattype;
 				xmlconfig.getNodeValue("@type", thermostattype);
 				if(thermostattype == "VelocityScaling") {
+					std::string componentId("global");
+					xmlconfig.getNodeValue("@componentId", componentId);
+					if (hasVelocityScaling || componentId != "global") {
+						std::ostringstream error_message;
+						error_message << "The VelocityScaling thermostat controls the whole system: only one is allowed and "
+									  << "componentId is not supported. Use the TemperatureControl thermostat with one "
+									  << "region per component instead (set target/component and settings/exponent, "
+									  << "e.g. 0.4)." << std::endl;
+						MARDYN_EXIT(error_message.str());
+					}
+					hasVelocityScaling = true;
 					double temperature = _ensemble->T();
 					xmlconfig.getNodeValue("temperature", temperature);
-					std::string componentName("global");
-					xmlconfig.getNodeValue("@componentId", componentName);
-					if(componentName == "global"){
-						_domain->setGlobalTemperature(temperature);
-						Log::global_log->info() << "Adding global velocity scaling thermostat, T = " << temperature << std::endl;
-					}
-					else {
-						int componentId = 0;
-						componentId = getEnsemble()->getComponent(componentName)->ID();
-						int thermostatID = _domain->getThermostat(componentId);
-						_domain->setTargetTemperature(thermostatID, temperature);
-						Log::global_log->info() << "Adding velocity scaling thermostat for component '" << componentName << "' (ID: " << componentId << "), T = " << temperature << std::endl;
-					}
+					_domain->setGlobalTemperature(temperature);
+					Log::global_log->info() << "Adding global velocity scaling thermostat, T = " << temperature << std::endl;
 				}
 				else if(thermostattype == "TemperatureControl") {
                     if (nullptr == _temperatureControl) {

@@ -114,7 +114,7 @@
 			
 			
 			<thermostats>
-				<thermostat type="VelocityScaling" componentName="Test">
+				<thermostat type="VelocityScaling">
 					<temperature>1</temperature>
 				</thermostat>
 			</thermostats>

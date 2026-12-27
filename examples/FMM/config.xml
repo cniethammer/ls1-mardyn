@@ -75,7 +75,7 @@
 
       <!--
       <thermostats>
-        <thermostat type="VelocityScaling" componentName="Argon">
+        <thermostat type="VelocityScaling">
           <temperature>1</temperature>
         </thermostat>
       </thermostats>
