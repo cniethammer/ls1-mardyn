@@ -9,7 +9,15 @@ if (ENABLE_ADIOS2)
     # 2.7.1.436 is the version ls1 used for a long time (formerly fetched via
     # FetchContent); upstream fetched v2.12.1 for C++20 compatibility when
     # building ADIOS2 as part of ls1.
-    find_package(ADIOS2 2.7.1.436 REQUIRED)
+    #
+    # Debian/Ubuntu install the CMake config of the MPI and the serial variant in separate
+    # subdirectories, which find_package() does not search by default.
+    if(ENABLE_MPI)
+        set(adios2_variant mpi)
+    else()
+        set(adios2_variant serial)
+    endif()
+    find_package(ADIOS2 2.7.1.436 REQUIRED PATH_SUFFIXES ${adios2_variant})
 
     if(NOT DEFINED ADIOS2_HAVE_MPI)
         set(ADIOS2_HAVE_MPI OFF)

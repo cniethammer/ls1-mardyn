@@ -56,15 +56,13 @@ jobs:
     - name: Build ls1
       if: matrix.build-mode == 'manual'
       run: |
-        # Debian/Ubuntu installs the ADIOS2 CMake config in a subdirectory that find_package() does not search
         cmake -S . -B build -G Ninja \
           -DCMAKE_BUILD_TYPE=Release \
           -DENABLE_MPI=ON \
           -DENABLE_OPENMP=ON \
           -DENABLE_UNIT_TESTS=ON \
           -DENABLE_VTK=ON \
-          -DENABLE_ADIOS2=ON \
-          -DADIOS2_DIR=/usr/lib/x86_64-linux-gnu/cmake/adios2/mpi
+          -DENABLE_ADIOS2=ON
         cmake --build build
 
     - name: Perform CodeQL Analysis
