@@ -100,6 +100,7 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 
 	std::variant<std::vector<float>, std::vector<double>> rx, ry, rz, vx, vy, vz, qw, qx, qy, qz, Lx, Ly, Lz;
 	std::vector<uint64_t> mol_id, comp_id;
+	std::vector<Component>& components = *(_simulation.getEnsemble()->getComponents());
 #ifdef ENABLE_MPI
 	MPI_Datatype mpi_Particle;
 	ParticleData::getMPIType(mpi_Particle);
@@ -183,39 +184,6 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 		engine->PerformGets();
 		Log::global_log->info() << "[Adios2Reader] Read " << read << " done." << std::endl;
 
-		if (_simulation.getEnsemble()->getComponents()->empty()) {
-			auto attributes = io->AvailableAttributes();
-			auto comp_id_copy = comp_id;
-			std::sort(comp_id_copy.begin(), comp_id_copy.end());
-			auto u_iter = std::unique(comp_id_copy.begin(), comp_id_copy.end());
-			comp_id_copy.resize(std::distance(comp_id_copy.begin(), u_iter));
-			_dcomponents.resize(comp_id_copy.size());
-
-			for (auto comp : comp_id_copy) {
-				std::string name = "component_" + std::to_string(comp);
-				auto centers_var = io->InquireAttribute<double>(name + "_centers");
-				auto centers = centers_var.Data();
-
-				auto sigma_var = io->InquireAttribute<double>(name + "_sigma");
-				auto sigma = sigma_var.Data();
-
-				auto mass_var = io->InquireAttribute<double>(name + "_mass");
-				auto mass = mass_var.Data();
-
-				auto eps_var = io->InquireAttribute<double>(name + "_epsilon");
-				auto eps = eps_var.Data();
-
-				auto cname_var = io->InquireAttribute<std::string>(name + "_name");
-				auto cname = cname_var.Data();
-
-				_dcomponents[comp].addLJcenter(centers[0], centers[0], centers[0], mass[0], eps[0], sigma[0]);
-				_dcomponents[comp].setName(cname[0]);
-			}
-		} else {
-			_dcomponents = *(_simulation.getEnsemble()->getComponents());
-		}
-		Log::global_log->info() << "[Adios2Reader] Gathered components." << std::endl;
-
 #ifdef ENABLE_MPI
 		std::vector<ParticleData> particle_buff(numParticlesToRead);
 		if (domainDecomp->getRank() == 0) {
@@ -245,7 +213,7 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 
 		for (int j = 0; j < numParticlesToRead; j++) {
 			Molecule m =
-				Molecule(particle_buff[j].id, &_dcomponents[particle_buff[j].cid], particle_buff[j].r[0],
+				Molecule(particle_buff[j].id, &components[particle_buff[j].cid], particle_buff[j].r[0],
 						 particle_buff[j].r[1], particle_buff[j].r[2], particle_buff[j].v[0], particle_buff[j].v[1],
 						 particle_buff[j].v[2], particle_buff[j].q[0], particle_buff[j].q[1], particle_buff[j].q[2],
 						 particle_buff[j].q[3], particle_buff[j].D[0], particle_buff[j].D[1], particle_buff[j].D[2]);
@@ -255,8 +223,8 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 				particleContainer->addParticle(m, true, false);
 			}
 
-			_dcomponents[m.componentid()].incNumMolecules();
-			domain->setglobalRotDOF(_dcomponents[m.componentid()].getRotationalDegreesOfFreedom() +
+			components[m.componentid()].incNumMolecules();
+			domain->setglobalRotDOF(components[m.componentid()].getRotationalDegreesOfFreedom() +
 									domain->getglobalRotDOF());
 		}
 #else
@@ -286,8 +254,8 @@ void Adios2Reader::rootOnlyRead(ParticleContainer* particleContainer, Domain* do
 				particleContainer->addParticle(m, true, false);
 			}
 
-			_dcomponents[m.componentid()].incNumMolecules();
-			domain->setglobalRotDOF(_dcomponents[m.componentid()].getRotationalDegreesOfFreedom() +
+			components[m.componentid()].incNumMolecules();
+			domain->setglobalRotDOF(components[m.componentid()].getRotationalDegreesOfFreedom() +
 									domain->getglobalRotDOF());
 		}
 #endif
@@ -304,6 +272,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 
     std::variant<std::vector<float>, std::vector<double>> rx, ry, rz, vx, vy, vz, qw, qx, qy, qz, Lx, Ly, Lz;
 	std::vector<uint64_t> mol_id, comp_id;
+	std::vector<Component>& components = *(_simulation.getEnsemble()->getComponents());
     auto variables = io->AvailableVariables();
 
 	for (const auto &var : variables) {
@@ -369,7 +338,6 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
     engine->PerformGets();
 	Log::global_log->debug() << "[Adios2Reader] Processed gets." << std::endl;
 
-	std::vector<uint64_t> global_component_ids{};
 #ifdef ENABLE_MPI
 	MPI_Datatype mpi_Particle;
 	ParticleData::getMPIType(mpi_Particle);
@@ -380,47 +348,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 		displacements_array[rank] = firstParticleOfRank(rank);
 		counts_array[rank] = firstParticleOfRank(rank + 1) - firstParticleOfRank(rank);
 	}
-
-	global_component_ids.resize(particle_count);
-	MPI_Allgatherv(comp_id.data(), numParticlesToRead, MPI_UINT64_T, global_component_ids.data(),
-				   counts_array.data(),
-				   displacements_array.data(), MPI_UINT64_T, domainDecomp->getCommunicator());
 #endif
-
-    if (_simulation.getEnsemble()->getComponents()->empty()) {
-		Log::global_log->debug() << "[Adios2Reader] getComponents is empty. Reading components from Adios file ..." << std::endl;
-        auto attributes = io->AvailableAttributes();
-		auto comp_id_copy = global_component_ids.empty() ? comp_id : global_component_ids;
-		std::sort(comp_id_copy.begin(), comp_id_copy.end());
-		auto u_iter = std::unique(comp_id_copy.begin(), comp_id_copy.end());
-		comp_id_copy.resize(std::distance(comp_id_copy.begin(), u_iter));
-		_dcomponents.resize(comp_id_copy.size());
-
-    	for (auto comp : comp_id_copy) {
-			std::string name = "component_" + std::to_string(comp);
-			auto centers_var = io->InquireAttribute<double>(name + "_centers");
-    		auto centers = centers_var.Data();
-
-			auto sigma_var = io->InquireAttribute<double>(name + "_sigma");
-			auto sigma = sigma_var.Data();
-
-			auto mass_var = io->InquireAttribute<double>(name + "_mass");
-			auto mass = mass_var.Data();
-
-			auto eps_var = io->InquireAttribute<double>(name + "_epsilon");
-			auto eps = eps_var.Data();
-
-			auto cname_var = io->InquireAttribute<std::string>(name + "_name");
-			auto cname = cname_var.Data();
-
-    		_dcomponents[comp].addLJcenter(centers[0], centers[0], centers[0], mass[0], eps[0], sigma[0]);
-			_dcomponents[comp].setName(cname[0]);
-    	}
-    } else {
-		_dcomponents = *(_simulation.getEnsemble()->getComponents());
-    }
-	Log::global_log->debug() << "[Adios2Reader] Gathered components." << std::endl;
-
 
 #ifdef ENABLE_MPI
 	std::vector<ParticleData> particle_buff(particle_count);
@@ -450,7 +378,7 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 	MPI_Allgatherv(MPI_IN_PLACE, 0, MPI_DATATYPE_NULL, particle_buff.data(), counts_array.data(),
 	               displacements_array.data(), mpi_Particle, domainDecomp->getCommunicator());
 	for (int j = 0; j < particle_buff.size(); j++) {
-		Molecule m = Molecule(particle_buff[j].id, &_dcomponents[particle_buff[j].cid], particle_buff[j].r[0],
+		Molecule m = Molecule(particle_buff[j].id, &components[particle_buff[j].cid], particle_buff[j].r[0],
 							  particle_buff[j].r[1], particle_buff[j].r[2], particle_buff[j].v[0], particle_buff[j].v[1],
 							  particle_buff[j].v[2], particle_buff[j].q[0], particle_buff[j].q[1], particle_buff[j].q[2],
 							  particle_buff[j].q[3], particle_buff[j].D[0], particle_buff[j].D[1], particle_buff[j].D[2]);
@@ -460,9 +388,9 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
             particleContainer->addParticle(m, true, false);
         }
 
-        _dcomponents[m.componentid()].incNumMolecules();
+        components[m.componentid()].incNumMolecules();
         domain->setglobalRotDOF(
-        _dcomponents[m.componentid()].getRotationalDegreesOfFreedom()
+        components[m.componentid()].getRotationalDegreesOfFreedom()
                 + domain->getglobalRotDOF());
     }
 #else
@@ -489,8 +417,8 @@ void Adios2Reader::parallelRead(ParticleContainer* particleContainer, Domain* do
 			particleContainer->addParticle(m, true, false);
 		}
 
-		_dcomponents[m.componentid()].incNumMolecules();
-		domain->setglobalRotDOF(_dcomponents[m.componentid()].getRotationalDegreesOfFreedom() +
+		components[m.componentid()].incNumMolecules();
+		domain->setglobalRotDOF(components[m.componentid()].getRotationalDegreesOfFreedom() +
 								domain->getglobalRotDOF());
 	}
 #endif

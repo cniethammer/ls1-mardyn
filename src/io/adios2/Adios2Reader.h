@@ -6,6 +6,8 @@
  * Allows to read ADIOS2 phase space series files as checkpoints.
  *
  */
+#include "Simulation.h"
+#include "ensemble/EnsembleBase.h"
 #include "io/InputBase.h"
 #include "molecules/Component.h"
 #include "molecules/FullMolecule.h"
@@ -85,7 +87,6 @@ private:
 	/// size in bytes of the particle blocks broadcast in mode rootOnly
 	uint64_t _bufferSize = DEFAULT_BUFFER_SIZE;
 	uint64_t particle_count;
-	std::vector<Component> _dcomponents;
 	double _simtime = 0.0;
 	bool _single_precision = false;
 	// main instance
@@ -143,12 +144,13 @@ private:
 	template <typename T>
 	Molecule fillMolecule(int i_, std::vector<uint64_t>& mol_id_, std::vector<uint64_t>& comp_id_, T& rx_, T& ry_,
 						  T& rz_, T& vx_, T& vy_, T& vz_, T& qw_, T& qx_, T& qy_, T& qz_, T& Lx_, T& Ly_, T& Lz_) {
+		Component* component = _simulation.getEnsemble()->getComponent(comp_id_[i_]);
 		Molecule m1;
 		if (qw_.empty()) {
-			m1 = Molecule(mol_id_[i_], &_dcomponents[comp_id_[i_]], rx_[i_], ry_[i_], rz_[i_], vx_[i_], vy_[i_],
+			m1 = Molecule(mol_id_[i_], component, rx_[i_], ry_[i_], rz_[i_], vx_[i_], vy_[i_],
 						  vz_[i_], 1, 0, 0, 0, 0, 0, 0);
 		} else {
-			m1 = Molecule(mol_id_[i_], &_dcomponents[comp_id_[i_]], rx_[i_], ry_[i_], rz_[i_], vx_[i_], vy_[i_],
+			m1 = Molecule(mol_id_[i_], component, rx_[i_], ry_[i_], rz_[i_], vx_[i_], vy_[i_],
 						  vz_[i_], qw_[i_], qx_[i_], qy_[i_], qz_[i_], Lx_[i_], Ly_[i_], Lz_[i_]);
 		}
 		return m1;
