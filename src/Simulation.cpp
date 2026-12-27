@@ -755,6 +755,9 @@ void Simulation::initConfigXML(const std::string& inputfilename) {
 		this->refreshParticleIDs();
 	}
 
+	// Not all readers and generators count the molecules per component, but e.g. the long range correction needs them.
+	_ensemble->updateGlobalVariable(_moleculeContainer, NUM_PARTICLES);
+
 	unsigned long globalNumMolecules = _domain->getglobalNumMolecules(true, _moleculeContainer, _domainDecomposition);
 	double rho_global = globalNumMolecules / _ensemble->V();
 	Log::global_log->info() << "Setting domain class parameters: N_global: " << globalNumMolecules
