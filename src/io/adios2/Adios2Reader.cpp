@@ -56,6 +56,24 @@ unsigned long Adios2Reader::readPhaseSpace(ParticleContainer* particleContainer,
 		MARDYN_EXIT(error_message.str());
 	}
 	_step = step;
+
+	// The file contains only the ids of the components, their definitions are taken from the ensemble.
+	const auto numComponentsInFile = io->InquireAttribute<int>("num_components");
+	if (numComponentsInFile) {
+		const int numComponents = _simulation.getEnsemble()->getComponents()->size();
+		if (numComponents < numComponentsInFile.Data()[0]) {
+			std::ostringstream error_message;
+			error_message << "[Adios2Reader] The file was written with " << numComponentsInFile.Data()[0]
+						  << " components, but only " << numComponents << " are defined in the input" << std::endl;
+			MARDYN_EXIT(error_message.str());
+		}
+		if (numComponents > numComponentsInFile.Data()[0]) {
+			Log::global_log->warning() << "[Adios2Reader] The file was written with " << numComponentsInFile.Data()[0]
+									   << " components, but " << numComponents << " are defined in the input"
+									   << std::endl;
+		}
+	}
+
 	particle_count = std::stoi(variables["rx"]["Shape"]);
 	Log::global_log->info() << "[Adios2Reader] Particle count: " << particle_count << std::endl;
 
