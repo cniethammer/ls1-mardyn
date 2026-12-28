@@ -12,3 +12,7 @@ target_sources(MarDyn
 mardyn_add_catch2_test(StringUtilsTest
     SOURCES StringUtilsTest.cpp
     )
+
+mardyn_add_catch2_test(MathTest
+    SOURCES MathTest.cpp
+    )
