@@ -11,7 +11,7 @@
 
 #include "TimerProfiler.h"
 #include "utils/Logger.h"
-#include "utils/String_utils.h"
+#include "utils/StringUtils.h"
 #include "utils/xmlfileUnits.h"
 #include "utils/mardyn_assert.h"
 

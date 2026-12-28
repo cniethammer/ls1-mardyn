@@ -11,7 +11,7 @@
 #include "Domain.h"
 #include "Simulation.h"
 #include "utils/mardyn_assert.h"
-#include "utils/String_utils.h"
+#include "utils/StringUtils.h"
 #include "autopas/utils/StringUtils.h"
 #include "autopas/utils/logging/Logger.h"
 #include "parallel/DomainDecompBase.h"

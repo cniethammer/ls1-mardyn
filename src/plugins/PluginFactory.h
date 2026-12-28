@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "../utils/Logger.h"
-#include "../utils/String_utils.h"
+#include "../utils/StringUtils.h"
 
 /** @brief Register plugin class NAME with the factory.
  *

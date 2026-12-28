@@ -15,7 +15,7 @@
 
 #include "utils/mardyn_assert.h"
 #include "rapidxml/rapidxml_print.hpp"
-#include "String_utils.h"
+#include "StringUtils.h"
 
 //#include <cstdio>	// fseek(),fread(); should be included after mpi.h
 //#ifdef __linux__

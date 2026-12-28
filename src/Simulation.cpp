@@ -61,7 +61,7 @@
 
 #include "utils/FileUtils.h"
 #include "utils/Logger.h"
-#include "utils/String_utils.h"
+#include "utils/StringUtils.h"
 #include "utils/mardyn_assert.h"
 
 #include "longRange/LongRangeCorrection.h"

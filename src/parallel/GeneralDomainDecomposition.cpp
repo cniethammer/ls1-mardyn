@@ -12,7 +12,7 @@
 #include "NeighborAcquirer.h"
 #include "NeighbourCommunicationScheme.h"
 
-#include "utils/String_utils.h"
+#include "utils/StringUtils.h"
 #include "utils/mardyn_assert.h"
 
 #include <numeric>

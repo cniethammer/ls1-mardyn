@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 
-#include "utils/String_utils.h"
+#include "utils/StringUtils.h"
 
 TEST_CASE("join() returns an empty string for an empty vector", "[StringUtils]") {
 	const std::vector<std::string> empty;

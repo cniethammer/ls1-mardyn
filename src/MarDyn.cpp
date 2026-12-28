@@ -17,7 +17,7 @@
 #include "Simulation.h"
 #include "utils/compile_info.h"
 #include "utils/PrintThreadPinningToCPU.h"
-#include "utils/String_utils.h"
+#include "utils/StringUtils.h"
 #include "utils/FileUtils.h"
 #include "utils/Logger.h"
 #include "utils/OptionParser.h"
