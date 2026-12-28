@@ -81,3 +81,28 @@ TEST_CASE("trim() removes only the given characters", "[StringUtils]") {
 	CHECK(string_utils::trim("--option--", "-") == "option");
 	CHECK(string_utils::trim(" -option- ", "-") == " -option- ");
 }
+
+TEST_CASE("split() returns the parts between the delimiters", "[StringUtils]") {
+	const std::vector<std::string> expected{"a", "bc", "d"};
+	CHECK(string_utils::split("a,bc,d", ',') == expected);
+}
+
+TEST_CASE("split() returns the whole string if there is no delimiter", "[StringUtils]") {
+	const std::vector<std::string> expected{"a;b"};
+	CHECK(string_utils::split("a;b", ',') == expected);
+}
+
+TEST_CASE("split() keeps empty parts", "[StringUtils]") {
+	const std::vector<std::string> expected{"", "a", "", "b", ""};
+	CHECK(string_utils::split(",a,,b,", ',') == expected);
+}
+
+TEST_CASE("split() returns one empty part for an empty string", "[StringUtils]") {
+	const std::vector<std::string> expected{""};
+	CHECK(string_utils::split("", ',') == expected);
+}
+
+TEST_CASE("split() does not remove whitespace", "[StringUtils]") {
+	const std::vector<std::string> expected{"1", " 2", " 3 "};
+	CHECK(string_utils::split("1, 2, 3 ", ',') == expected);
+}
