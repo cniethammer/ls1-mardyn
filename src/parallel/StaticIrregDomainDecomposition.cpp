@@ -7,6 +7,7 @@
 #include "StaticIrregDomainDecomposition.h"
 #include "Domain.h"
 #include "utils/Logger.h"
+#include "utils/StringUtils.h"
 #include <fstream>
 #include <numeric>
 #include <sstream>
@@ -90,12 +91,9 @@ void StaticIrregDomainDecomposition::readXML(XMLfileUnits &xmlconfig) {
                                "StaticIrregDomainDecomposition have been read"
                             << std::endl;
     for (int i = 0; i < _subdomainWeights.size(); i++) {
-      std::stringstream ss;
-      for (auto w : _subdomainWeights[i]) {
-        ss << w << " ";
-      }
       Log::global_log->info()
-          << "Weights for axis " << i << ": " << ss.str() << std::endl;
+          << "Weights for axis " << i << ": "
+          << string_utils::join(_subdomainWeights[i], " ") << std::endl;
       _gridSize[i] = static_cast<int>(
           _subdomainWeights[i]
               .size()); //_gridSize still contains the number of ranks per
