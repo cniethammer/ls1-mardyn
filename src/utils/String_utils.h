@@ -7,14 +7,23 @@
 
 namespace string_utils {
 
+/**
+ * Joins the elements of a vector to a string.
+ * @param vec Elements to be joined; they are written with operator<<.
+ * @param delimiter String inserted between two elements.
+ * @return Joined string, empty if vec is empty.
+ */
 template <typename T>
-inline std::string join(const std::vector<T>& vec, const std::string delimiter) {
-	std::stringstream ss;
-	for(auto elem : vec) {
-		ss << elem;
-		if (elem != vec.back()) {
+inline std::string join(const std::vector<T>& vec, const std::string& delimiter) {
+	std::ostringstream ss;
+	bool isFirst = true;
+	for (const auto& elem : vec) {
+		if (isFirst) {
+			isFirst = false;
+		} else {
 			ss << delimiter;
 		}
+		ss << elem;
 	}
 	return ss.str();
 }

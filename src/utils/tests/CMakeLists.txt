@@ -9,3 +9,6 @@ target_sources(MarDyn
         UnorderedVectorTest.cpp
     )
 
+mardyn_add_catch2_test(StringUtilsTest
+    SOURCES StringUtilsTest.cpp
+    )
