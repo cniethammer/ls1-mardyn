@@ -52,3 +52,32 @@ TEST_CASE("toLowercase() keeps non-ASCII characters", "[StringUtils]") {
 	// a umlaut (UTF-8) in the default locale
 	CHECK(string_utils::toLowercase("L\xc3\xa4NGE") == "l\xc3\xa4nge");
 }
+
+TEST_CASE("trim() removes leading and trailing whitespace", "[StringUtils]") {
+	CHECK(string_utils::trim("file.dat") == "file.dat");
+	CHECK(string_utils::trim("  file.dat") == "file.dat");
+	CHECK(string_utils::trim("file.dat\t ") == "file.dat");
+	CHECK(string_utils::trim(" \tfile.dat\t ") == "file.dat");
+}
+
+TEST_CASE("trim() removes leading and trailing line breaks", "[StringUtils]") {
+	// e.g. a value on its own line in an XML file
+	CHECK(string_utils::trim("\n\t\tfile.dat\n\t") == "file.dat");
+	// Windows line breaks
+	CHECK(string_utils::trim("\r\n  file.dat\r\n") == "file.dat");
+}
+
+TEST_CASE("trim() keeps whitespace inside the string", "[StringUtils]") {
+	CHECK(string_utils::trim(" my file.dat ") == "my file.dat");
+	CHECK(string_utils::trim("\nfirst line\nsecond line\n") == "first line\nsecond line");
+}
+
+TEST_CASE("trim() returns an empty string if there is only whitespace", "[StringUtils]") {
+	CHECK(string_utils::trim("") == "");
+	CHECK(string_utils::trim(" \t\r\n") == "");
+}
+
+TEST_CASE("trim() removes only the given characters", "[StringUtils]") {
+	CHECK(string_utils::trim("--option--", "-") == "option");
+	CHECK(string_utils::trim(" -option- ", "-") == " -option- ");
+}

@@ -41,15 +41,18 @@ inline std::string toLowercase(std::string s) {
 }
 
 /**
- * Removes all leading and trailing whitespaces from a std::string.
+ * Removes all leading and trailing whitespace from a std::string.
  * @param str
- * @param whitespace characters to be removed. Default is whitespaces and tabs
+ * @param whitespace Characters to be removed. Default: space, tab (`\t`), line feed (`\n`), carriage return (`\r`),
+ *                   form feed (`\f`) and vertical tab (`\v`), i.e. the same characters as std::isspace() in the
+ *                   default locale.
  * @return trimmed string
  */
-inline std::string trim(const std::string& str, const std::string &whitespace = " \t") {
+inline std::string trim(const std::string& str, const std::string& whitespace = " \t\n\r\f\v") {
 	const auto strBegin = str.find_first_not_of(whitespace);
-	if (strBegin == std::string::npos)
+	if (strBegin == std::string::npos) {
 		return "";
+	}
 
 	const auto strEnd = str.find_last_not_of(whitespace);
 	const auto strRange = strEnd - strBegin + 1;
