@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cctype>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -33,11 +34,10 @@ inline std::string join(const std::vector<T>& vec, const std::string& delimiter)
  * @param s input string.
  * @return Copy of s in lower case.
  */
-inline std::string toLowercase(const std::string& s) {
-	std::string ret;
-	ret.resize(s.length());
-	std::transform(s.begin(), s.end(), ret.begin(), ::tolower);
-	return ret;
+inline std::string toLowercase(std::string s) {
+	// std::tolower() is only defined for values of unsigned char
+	std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::tolower(c); });
+	return s;
 }
 
 /**

@@ -34,3 +34,21 @@ TEST_CASE("join() keeps empty elements", "[StringUtils]") {
 	const std::vector<std::string> withEmpty{"", "a", ""};
 	CHECK(string_utils::join(withEmpty, ",") == ",a,");
 }
+
+TEST_CASE("toLowercase() converts upper case letters only", "[StringUtils]") {
+	CHECK(string_utils::toLowercase("LinkedCells") == "linkedcells");
+	CHECK(string_utils::toLowercase("already lower") == "already lower");
+	CHECK(string_utils::toLowercase("C08-ES_1, 2") == "c08-es_1, 2");
+	CHECK(string_utils::toLowercase("") == "");
+}
+
+TEST_CASE("toLowercase() does not change the original string", "[StringUtils]") {
+	const std::string original = "SoA";
+	CHECK(string_utils::toLowercase(original) == "soa");
+	CHECK(original == "SoA");
+}
+
+TEST_CASE("toLowercase() keeps non-ASCII characters", "[StringUtils]") {
+	// a umlaut (UTF-8) in the default locale
+	CHECK(string_utils::toLowercase("L\xc3\xa4NGE") == "l\xc3\xa4nge");
+}
