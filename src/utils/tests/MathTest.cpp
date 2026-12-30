@@ -74,3 +74,21 @@ TEST_CASE("LinearRegression() throws if x and y have different sizes", "[Math]")
 	CHECK_THROWS_AS(LinearRegression(two, three, intercept, slope), std::invalid_argument);
 	CHECK_THROWS_AS(LinearRegression(three, two, intercept, slope), std::invalid_argument);
 }
+
+TEST_CASE("isNearRel() compares relative to the larger number", "[Math]") {
+	CHECK(isNearRel(1000., 1000.5, 1e-3));
+	CHECK(isNearRel(1000.5, 1000., 1e-3));
+	CHECK(isNearRel(-1000., -1000.5, 1e-3));
+	CHECK_FALSE(isNearRel(1000., 1002., 1e-3));
+	CHECK_FALSE(isNearRel(1000., -1000., 1e-3));
+}
+
+TEST_CASE("isNearRel() allows a relative difference of 1e-9 by default", "[Math]") {
+	CHECK(isNearRel(1., 1. + 1e-10));
+	CHECK_FALSE(isNearRel(1., 1. + 1e-8));
+}
+
+TEST_CASE("isNearRel() accepts only 0 itself as near 0", "[Math]") {
+	CHECK(isNearRel(0., 0.));
+	CHECK_FALSE(isNearRel(0., 1e-300));
+}

@@ -14,5 +14,5 @@ mardyn_add_catch2_test(StringUtilsTest
     )
 
 mardyn_add_catch2_test(MathTest
-    SOURCES MathTest.cpp
+    SOURCES MathTest.cpp ../Math.cpp
     )

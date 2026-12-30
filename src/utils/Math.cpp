@@ -1,11 +1,7 @@
-/*
- * Math.cpp
- *
- *  Created on: 9 Dec 2024
- *      Author: amartyads
- */
-
 #include "Math.h"
+
+#include <algorithm>
+#include <cmath>
 
 bool isNearRel(double a, double b, double maxRelativeDifference) 
 {

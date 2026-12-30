@@ -1,9 +1,6 @@
 #ifndef MATH_H_
 #define MATH_H_
 
-#pragma once
-
-#include <cmath>
 #include <cstddef>
 #include <numeric>
 #include <stdexcept>
@@ -62,14 +59,16 @@ inline void LinearRegression(const std::vector<T1>& x, const std::vector<T1>& y,
 /**
  * @brief Check whether two floats are within some maximum relative difference.
  * Used to check for equality while taking floating-point errors into account.
- * 
+ *
+ * The allowed difference is relative to the larger absolute value of both numbers. So only 0 itself is near 0,
+ * regardless of how small the other number is.
+ *
  * Taken from AutoPas - src/autopas/utils/Math.h
- * 
- * @param a 
- * @param b 
+ *
+ * @param a first number
+ * @param b second number
  * @param maxRelativeDifference optional, default value 1e-9
- * @return true 
- * @return false 
+ * @return true if the numbers are within the maximum relative difference, false otherwise
  */
 bool isNearRel(double a, double b, double maxRelativeDifference = 1e-9);
 
