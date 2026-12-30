@@ -14,5 +14,3 @@ bool isNearRel(double a, double b, double maxRelativeDifference)
 	const auto diff = std::abs(a - b);
 	return (diff <= absoluteDifference);
 }
-
-short int findSign(int n) { return n < 0 ? -1 : 1; }

@@ -7,6 +7,7 @@
 
 #include "DimensionUtils.h"
 
+#include <cstdlib>	// for std::abs()
 #include <sstream>	// for ostringstream
 
 #include "utils/Logger.h"
@@ -105,4 +106,4 @@ int DimensionUtils::convertDimensionToNumericAbs(DimensionType dimension) {
 int DimensionUtils::convertEnumToLS1DimIndex(DimensionType dimension) {
 	return convertDimensionToNumericAbs(dimension) - 1;
 }
-int DimensionUtils::findSign(DimensionType dimension) { return ::findSign(convertDimensionToNumeric(dimension)); }
+int DimensionUtils::findSign(DimensionType dimension) { return convertDimensionToNumeric(dimension) < 0 ? -1 : 1; }

@@ -9,8 +9,6 @@
 
 #include <string>
 
-#include "utils/Math.h"
-
 /**
  * @brief Includes the DimensionType enum and helper functions for dimension types.
  * @author Amartya Das Sharma

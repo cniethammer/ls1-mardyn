@@ -73,11 +73,4 @@ inline void LinearRegression(const std::vector<T1>& x, const std::vector<T1>& y,
  */
 bool isNearRel(double a, double b, double maxRelativeDifference = 1e-9);
 
-/**
- * @brief Find whether an int is positive or negative (zero is positive).
- * 
- * @param n the number to be checked
- * @return int -1 if the number is negative, and 1 otherwise
- */
-short int findSign(int n);
 #endif /* MATH_H_ */
