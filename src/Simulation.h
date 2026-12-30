@@ -8,7 +8,6 @@
 #include "thermostats/VelocityScalingThermostat.h"
 #include "utils/FixedSizeQueue.h"
 #include "utils/SysMon.h"
-#include "utils/Random.h"
 
 
 #if !defined (SIMULATION_SRC) or defined (IN_IDE_PARSER)
@@ -377,9 +376,6 @@ private:
 
 	//! number of time steps after which the canceling is carried outline
 	unsigned _momentumInterval;
-
-	//! random number generator
-	Random _rand;
 
 	/** Long Range Correction */
 	LongRangeCorrection* _longRangeCorrection;

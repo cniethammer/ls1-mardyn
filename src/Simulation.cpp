@@ -104,7 +104,6 @@ Simulation::Simulation()
 	_domain(nullptr),
 	_outputPrefix("mardyn"),
 	_momentumInterval(1000),
-	_rand(8624),
 	_longRangeCorrection(nullptr),
 	_temperatureControl(nullptr),
 	_FMM(nullptr),

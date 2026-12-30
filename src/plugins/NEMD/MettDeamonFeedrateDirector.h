@@ -4,7 +4,6 @@
 #define METTDEAMON_FEEDRATE_DIRECTOR_H_
 
 #include "plugins/PluginBase.h"
-#include "utils/Random.h"
 #include "plugins/NEMD/MettDeamon.h"
 
 #include <string>

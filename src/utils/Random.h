@@ -19,9 +19,6 @@ public:
 	/** Produces a random number in the open interval (0, 1). */
 	float rnd();
 
-	/** get a uniformly distributed random number in [a,b] */
-	float uniformRandInRange(float a, float b) { return a + rnd() * (b - a); }
-
 	/** Returns a value identifying the current state, e.g. to check that generators on different
 	 * processes are in sync. Equal states give equal values; does not advance the sequence. */
 	int getIX() const;

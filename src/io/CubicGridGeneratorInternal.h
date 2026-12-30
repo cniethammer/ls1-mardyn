@@ -9,7 +9,6 @@
 #include <vector>
 #include "InputBase.h"
 #include "molecules/Component.h"
-#include "utils/Random.h"
 
 class ParticleContainer;
 class Domain;
