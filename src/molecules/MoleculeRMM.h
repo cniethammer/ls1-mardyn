@@ -10,7 +10,7 @@
 
 class CellDataSoARMM;
 
-class MoleculeRMM : public MoleculeInterface {
+class MoleculeRMM final : public MoleculeInterface {
 public:
 	enum StorageState {
 		STORAGE_SOA = 0,

@@ -16,7 +16,7 @@ class Domain;
 class CellDataSoA;
 
 //! @brief FullMolecule modeled as LJ sphere with point polarities
-class FullMolecule : public MoleculeInterface {
+class FullMolecule final : public MoleculeInterface {
 
 public:
 	// TODO Correct this constructor: the components vector is optional,
