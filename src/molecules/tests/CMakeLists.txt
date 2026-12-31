@@ -6,6 +6,12 @@ mardyn_add_catch2_test(ComponentTest
         mardyn_xml
     )
 
+mardyn_add_catch2_test(QuaternionTest
+    SOURCES
+        QuaternionTest.cpp
+        ${PROJECT_SOURCE_DIR}/src/molecules/Quaternion.cpp
+    )
+
 mardyn_add_catch2_test(SiteTest
     SOURCES
         SiteTest.cpp
