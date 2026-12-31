@@ -22,7 +22,7 @@ Quaternion::Quaternion(const double& alpha_rad, const std::array<double,3>& n)
 	m_qz = sin_alpha_rad_half * n_norm.at(2);
 }
 
-void Quaternion::operator *=(const Quaternion& q) {
+Quaternion& Quaternion::operator*=(const Quaternion& q) {
 	double qw = m_qw*q.m_qw - m_qx*q.m_qx - m_qy*q.m_qy - m_qz*q.m_qz;
 	double qx = m_qw*q.m_qx + m_qx*q.m_qw + m_qy*q.m_qz - m_qz*q.m_qy;
 	double qy = m_qw*q.m_qy + m_qy*q.m_qw + m_qz*q.m_qx - m_qx*q.m_qz;
@@ -30,6 +30,7 @@ void Quaternion::operator *=(const Quaternion& q) {
 	m_qy = qy;
 	m_qx = qx;
 	m_qw = qw;
+	return *this;
 }
 
 void Quaternion::multiply_left(const Quaternion& q) {

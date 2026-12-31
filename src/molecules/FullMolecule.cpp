@@ -272,10 +272,9 @@ void FullMolecule::upd_preF(double dt) {
 		w[d] *= _invI[d];
 	Quaternion qhalfstep;
 	_q.differentiate(w, qhalfstep);
-	qhalfstep.scale(dt_halve);
-	qhalfstep.add(_q);
-	double qcorr = 1. / sqrt(qhalfstep.magnitude2());
-	qhalfstep.scale(qcorr);
+	qhalfstep *= dt_halve;
+	qhalfstep += _q;
+	qhalfstep.normalize();
 	for (unsigned short d = 0; d < 3; ++d)
 		_L[d] += dt_halve * _M[d];
 	w = qhalfstep.rotateinv(_L);
@@ -283,11 +282,9 @@ void FullMolecule::upd_preF(double dt) {
 		w[d] *= _invI[d];
 	Quaternion qincr;
 	qhalfstep.differentiate(w, qincr);
-	qincr.scale(dt);
-	_q.add(qincr);
-	qcorr = 1. / sqrt(_q.magnitude2());
-	_q.scale(qcorr);
-
+	qincr *= dt;
+	_q += qincr;
+	_q.normalize();
 }
 
 void FullMolecule::upd_postF(double dt_halve, double& summv2, double& sumIw2) {

@@ -50,20 +50,50 @@ TEST_CASE("Quaternion is created from rotation angle and axis", "[Quaternion]") 
 	}
 }
 
-TEST_CASE("scale(), scaleinv() and add() work on all components", "[Quaternion]") {
-	Quaternion q(1., -2., 3., -4.);
-	SECTION("scale") {
-		q.scale(2.);
-		checkQuaternion(q, 2., -4., 6., -8.);
+TEST_CASE("Quaternions are added component by component", "[Quaternion]") {
+	const Quaternion a(1., -2., 3., -4.);
+	const Quaternion b(10., 20., 30., 40.);
+	SECTION("operator+") {
+		checkQuaternion(a + b, 11., 18., 33., 36.);
+		checkQuaternion(a, 1., -2., 3., -4.);
 	}
-	SECTION("scaleinv") {
-		q.scaleinv(2.);
-		checkQuaternion(q, 0.5, -1., 1.5, -2.);
-	}
-	SECTION("add") {
-		q.add(Quaternion(10., 20., 30., 40.));
+	SECTION("operator+=") {
+		Quaternion q = a;
+		q += b;
 		checkQuaternion(q, 11., 18., 33., 36.);
 	}
+}
+
+TEST_CASE("Quaternions are multiplied and divided by a number", "[Quaternion]") {
+	const Quaternion a(1., -2., 3., -4.);
+	SECTION("operator*") {
+		checkQuaternion(a * 2., 2., -4., 6., -8.);
+		checkQuaternion(2. * a, 2., -4., 6., -8.);
+	}
+	SECTION("operator*=") {
+		Quaternion q = a;
+		q *= 2.;
+		checkQuaternion(q, 2., -4., 6., -8.);
+	}
+	SECTION("operator/") {
+		checkQuaternion(a / 2., 0.5, -1., 1.5, -2.);
+	}
+	SECTION("operator/=") {
+		Quaternion q = a;
+		q /= 2.;
+		checkQuaternion(q, 0.5, -1., 1.5, -2.);
+	}
+}
+
+TEST_CASE("Product of the imaginary units", "[Quaternion]") {
+	const Quaternion i(0., 1., 0., 0.);
+	const Quaternion j(0., 0., 1., 0.);
+	const Quaternion k(0., 0., 0., 1.);
+	checkQuaternion(i * j, 0., 0., 0., 1.);
+	checkQuaternion(j * k, 0., 1., 0., 0.);
+	checkQuaternion(k * i, 0., 0., 1., 0.);
+	checkQuaternion(j * i, 0., 0., 0., -1.);
+	checkQuaternion(i * i, -1., 0., 0., 0.);
 }
 
 TEST_CASE("normalize() scales the quaternion to length one", "[Quaternion]") {
@@ -127,6 +157,10 @@ TEST_CASE("inverse() also inverts quaternions which are not normalized", "[Quate
 TEST_CASE("Products combine rotations in the right order", "[Quaternion]") {
 	const Quaternion rotationX(pi / 2., {1., 0., 0.});
 	const Quaternion rotationZ(pi / 2., {0., 0., 1.});
+	SECTION("operator*: rotationX is applied first") {
+		const Quaternion q = rotationZ * rotationX;
+		checkVector(q.rotate({0., 1., 0.}), 0., 0., 1.);
+	}
 	SECTION("operator*= multiplies from the right: rotationX is applied first") {
 		Quaternion q = rotationZ;
 		q *= rotationX;

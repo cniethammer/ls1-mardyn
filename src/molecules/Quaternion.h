@@ -15,78 +15,117 @@
  */
 class Quaternion {
 public:
-	/** @brief create a quaternion from its components, by default the identity (no rotation) */
+	/**
+	 * @brief create a quaternion from its components, by default the identity (no rotation)
+	 * @param[in] qw real part \f$ q_w \f$
+	 * @param[in] qx coefficient \f$ q_x \f$ of i
+	 * @param[in] qy coefficient \f$ q_y \f$ of j
+	 * @param[in] qz coefficient \f$ q_z \f$ of k
+	 */
 	Quaternion(double qw = 1., double qx = 0., double qy = 0., double qz = 0.)
 			: m_qw(qw), m_qx(qx), m_qy(qy), m_qz(qz) {
 	}
 
-	/** @brief create a quaternion, representing a rotation around a rotation axis (vector n) by an angle alpha
-	 * @param alpha_rad the rotation angle in radians
-	 * @param n vector along the rotation axis, of any length except zero
+	/**
+	 * @brief create a quaternion, representing a rotation around a rotation axis (vector n) by an angle alpha
+	 * @param[in] alpha_rad the rotation angle in radians
+	 * @param[in] n         vector along the rotation axis, of any length except zero
 	 */
 	Quaternion(const double& alpha_rad, const std::array<double,3>& n);
 
+	/** @return real part \f$ q_w \f$ */
 	double qw() const { return m_qw; }
+	/** @return coefficient \f$ q_x \f$ of i */
 	double qx() const { return m_qx; }
+	/** @return coefficient \f$ q_y \f$ of j */
 	double qy() const { return m_qy; }
+	/** @return coefficient \f$ q_z \f$ of k */
 	double qz() const { return m_qz; }
+
 	/** @return square of the magnitude: \f$ |q|^2 = q_w^2 + q_x^2 + q_y^2 + q_z^2 \f$ */
 	double magnitude2() const {
 		return m_qw * m_qw + m_qx * m_qx + m_qy * m_qy + m_qz * m_qz;
 	}
-	/** multiply all components by s */
-	void scale(double s) {
-		m_qw *= s;
-		m_qx *= s;
-		m_qy *= s;
-		m_qz *= s;
-	}
-	/** divide all components by s, which must not be zero */
-	void scaleinv(double s) {
-		assert(s != 0.);
-		scale( 1./ s);
-	}
+
 	/** scale the quaternion to magnitude one, it must not be zero */
 	void normalize() {
-		scaleinv(std::sqrt(magnitude2()));
+		*this /= std::sqrt(magnitude2());
 	}
+
 	/** replace the quaternion by its conjugate \f$ \bar{q} = q_w - q_x i - q_y j - q_z k \f$ */
 	void conjugate() {
 		m_qx = -m_qx;
 		m_qy = -m_qy;
 		m_qz = -m_qz;
 	}
+
 	/** replace the quaternion by its inverse \f$ q^{-1} = \bar{q} / |q|^2 \f$, it must not be zero */
 	void inverse() {
 		conjugate();
-		scaleinv(magnitude2());
+		*this /= magnitude2();
 	}
-	/** add the components of q */
-	void add(const Quaternion& q) {
+
+	/**
+	 * add a quaternion: \f$ this + q \f$
+	 * @param[in] q the quaternion to be added
+	 * @return reference to this quaternion
+	 */
+	Quaternion& operator+=(const Quaternion& q) {
 		m_qw += q.m_qw;
 		m_qx += q.m_qx;
 		m_qy += q.m_qy;
 		m_qz += q.m_qz;
+		return *this;
 	}
 
-	/** multiply by q from the left: \f$ q \cdot this \f$, i.e. the rotation q is applied after this one */
-	void multiply_left(const Quaternion& q);
+	/**
+	 * multiply all components by a number
+	 * @param[in] s the factor
+	 * @return reference to this quaternion
+	 */
+	Quaternion& operator*=(double s) {
+		m_qw *= s;
+		m_qx *= s;
+		m_qy *= s;
+		m_qz *= s;
+		return *this;
+	}
 
-	/** multiply by q from the right: \f$ this \cdot q \f$, i.e. the rotation q is applied before this one */
-	void operator *=(const Quaternion& q);
+	/**
+	 * divide all components by a number
+	 * @param[in] s the divisor, must not be zero
+	 * @return reference to this quaternion
+	 */
+	Quaternion& operator/=(double s) {
+		assert(s != 0.);
+		return *this *= 1. / s;
+	}
+
+	/**
+	 * multiply by a quaternion from the right: \f$ this \cdot q \f$, i.e. the rotation q is applied before this one
+	 * @param[in] q the right factor
+	 * @return reference to this quaternion
+	 */
+	Quaternion& operator*=(const Quaternion& q);
+
+	/**
+	 * multiply by a quaternion from the left: \f$ q \cdot this \f$, i.e. the rotation q is applied after this one
+	 * @param[in] q the left factor
+	 */
+	void multiply_left(const Quaternion& q);
 
 	/**
 	 * apply the rotation represented by this quaternion to d: \f$ q d \bar{q} \f$
-	 * @param d the vector to be rotated
+	 * @param[in] d the vector to be rotated
 	 * @return result vector of the rotation
 	 * @note the quaternion has to be normalized, otherwise the result is scaled by magnitude2()
 	 */
 	std::array<double, 3> rotate(const std::array<double, 3>& d) const;
 
 	/**
-	 * apply the rotation represented by this quaternion to d. The result vector
-	 * is stored to d.
-	 * @param d the vector to be rotated
+	 * apply the rotation represented by this quaternion to d and store the result in d
+	 * @param[in,out] d the vector to be rotated, on return the rotated vector
+	 * @note the quaternion has to be normalized, otherwise the result is scaled by magnitude2()
 	 */
 	void rotateInPlace(std::array<double, 3>& d) const {
 		std::array<double, 3> dcopy = d;
@@ -95,16 +134,16 @@ public:
 
 	/**
 	 * apply the inverse of the rotation represented by this quaternion to d: \f$ \bar{q} d q \f$
-	 * @param d the vector to be rotated
+	 * @param[in] d the vector to be rotated
 	 * @return result vector of the inverse rotation
 	 * @note the quaternion has to be normalized, otherwise the result is scaled by magnitude2()
 	 */
 	std::array<double, 3> rotateinv(const std::array<double, 3>& d) const;
 
 	/**
-	 * apply the inverse of the rotation represented by this quaternion to d. The result vector
-	 * is stored to d.
-	 * @param d the vector to be rotated
+	 * apply the inverse of the rotation represented by this quaternion to d and store the result in d
+	 * @param[in,out] d the vector to be rotated, on return the rotated vector
+	 * @note the quaternion has to be normalized, otherwise the result is scaled by magnitude2()
 	 */
 	void rotateinvInPlace(std::array<double, 3>& d) const {
 		std::array<double, 3> dcopy = d;
@@ -134,14 +173,14 @@ public:
 	 */
 	void getRotinvMatrix(double R[3][3]) const;
 
-	/** @return true if the magnitude is one within the rounding errors of normalize() */
+	/** @return true if the magnitude is one within the rounding errors of normalize(), false otherwise */
 	bool isNormalized() const {
 		// The rounding errors of normalize() and magnitude2() add up to at most 7 epsilon.
 		constexpr double tolerance = 8. * std::numeric_limits<double>::epsilon();
 		return std::fabs(magnitude2() - 1.) <= tolerance;
 	}
 
-	/** @return false if any component is NaN or infinite */
+	/** @return true if all components are finite, false if any component is NaN or infinite */
 	bool isFinite() const {
 		return std::isfinite(m_qw) && std::isfinite(m_qx) && std::isfinite(m_qy) && std::isfinite(m_qz);
 	}
@@ -149,5 +188,60 @@ public:
 private:
 	double m_qw, m_qx, m_qy, m_qz; // components
 };
+
+/**
+ * add two quaternions
+ * @param[in] a first summand
+ * @param[in] b second summand
+ * @return the sum \f$ a + b \f$
+ */
+inline Quaternion operator+(Quaternion a, const Quaternion& b) {
+	a += b;
+	return a;
+}
+
+/**
+ * multiply two quaternions
+ * @param[in] a left factor
+ * @param[in] b right factor
+ * @return the product \f$ a \cdot b \f$, which represents the rotation b followed by the rotation a
+ */
+inline Quaternion operator*(Quaternion a, const Quaternion& b) {
+	a *= b;
+	return a;
+}
+
+/**
+ * multiply all components of a quaternion by a number
+ * @param[in] q the quaternion
+ * @param[in] s the factor
+ * @return the product \f$ q \cdot s \f$
+ */
+inline Quaternion operator*(Quaternion q, double s) {
+	q *= s;
+	return q;
+}
+
+/**
+ * multiply all components of a quaternion by a number
+ * @param[in] s the factor
+ * @param[in] q the quaternion
+ * @return the product \f$ s \cdot q \f$
+ */
+inline Quaternion operator*(double s, Quaternion q) {
+	q *= s;
+	return q;
+}
+
+/**
+ * divide all components of a quaternion by a number
+ * @param[in] q the quaternion
+ * @param[in] s the divisor, must not be zero
+ * @return the quotient \f$ q / s \f$
+ */
+inline Quaternion operator/(Quaternion q, double s) {
+	q /= s;
+	return q;
+}
 
 #endif /*QUATERNION_H_*/
