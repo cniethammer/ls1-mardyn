@@ -149,9 +149,6 @@ public:
 	virtual std::array<double, 3> computeDipole_e(unsigned int i) const = 0;
 	virtual std::array<double, 3> computeQuadrupole_e(unsigned int i) const = 0;
 
-
-	virtual unsigned long totalMemsize() const = 0;
-
 	double dist2(const MoleculeInterface& molecule2, double dr[3]) const {
 		double d2 = 0.;
 		for (unsigned short d = 0; d < 3; d++) {
@@ -261,7 +258,6 @@ public:
 
 	virtual void calculate_mv2_Iw2(double& summv2, double& sumIw2) = 0;
 	virtual void calculate_mv2_Iw2(double& summv2, double& sumIw2, double offx, double offy, double offz) = 0;
-	static std::string getWriteFormat(); // TODO
 	virtual void write(std::ostream& ostrm) const = 0;
 	virtual void writeBinary(std::ostream& ostrm) const = 0;
 	virtual void clearFM() = 0;
@@ -299,22 +295,6 @@ public:
 
 /** @brief Calculate the distance between two sites of two molecules.
  *
- * @param[in]  drm distance vector between the two molecule centers
- * @param[in]  ds1 distance vector from the center of molecule1 to its site
- * @param[in]  ds2 distance vector from the center of molecule2 to its site
- * @param[out] drs distance vector site-site
- * @param[out] dr2 distance site-site
- *
- */
-inline void SiteSiteDistance(const double drm[3], const double ds1[3], const double ds2[3], double drs[3], double& dr2)
-{
-	for (unsigned short d = 0; d < 3; ++d)
-		drs[d] = drm[d] + ds1[d] - ds2[d];
-	dr2 = drs[0]*drs[0] + drs[1]*drs[1] + drs[2]*drs[2];
-}
-
-/** @brief Calculate the distance between two sites of two molecules.
- *
  * @param[in]  ds1 absolute position of site 1
  * @param[in]  ds2 absolute position of site 2
  * @param[out] drs distance vector site-site
@@ -325,14 +305,6 @@ inline void SiteSiteDistanceAbs(const double ds1[3], const double ds2[3], double
 {
 	for (unsigned short d = 0; d < 3; ++d)
 		drs[d] = ds1[d] - ds2[d];
-	dr2 = drs[0]*drs[0] + drs[1]*drs[1] + drs[2]*drs[2];
-}
-
-
-inline void minusSiteSiteDistance(const double drm[3], const double ds1[3], const double ds2[3], double drs[3], double& dr2)
-{
-	for (unsigned short d = 0; d < 3; ++d)
-		drs[d] = ds2[d] - drm[d] - ds1[d];
 	dr2 = drs[0]*drs[0] + drs[1]*drs[1] + drs[2]*drs[2];
 }
 

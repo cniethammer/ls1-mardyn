@@ -225,15 +225,6 @@ public:
 		return _q.rotate(_component->quadrupole(i).e());
 	}
 
-
-	/**
-	 * get the total object memory size, together with all its members
-	 * \Note You can retrieve the size of the molecule class itself simply
-	 *       with the sizeof()-operator.
-	 */
-	unsigned long totalMemsize() const override;
-
-
 	/* TODO: Is this realy necessary? Better use a function like dist2(m1.r(), m2.r()). */
 	/** Calculate the difference vector and return the square (euclidean) distance.
 	 *

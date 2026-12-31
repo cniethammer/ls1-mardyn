@@ -205,12 +205,6 @@ public:
 	std::array<double, 3> computeDipole_e(unsigned int /*i*/) const override { return emptyArray3(); }
 	std::array<double, 3> computeQuadrupole_e(unsigned int /*i*/) const override { return emptyArray3(); }
 
-	unsigned long totalMemsize() const override {
-		//todo: check
-		mardyn_assert(false);
-		return sizeof(*this);
-	}
-
 	void setF(double /*F*/ [3]) override {}
 	void setM(double /*M*/[3]) override {}
 	void setVi(double /*Vi*/[3]) override {}

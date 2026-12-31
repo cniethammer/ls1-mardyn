@@ -28,21 +28,6 @@
 	typedef MoleculeRMM Molecule;
 #endif
 
-inline FullMolecule* downcastMoleculePointerFull(MoleculeInterface* c) {
-	mardyn_assert(static_cast<FullMolecule*>(c) == dynamic_cast<FullMolecule*>(c));
-	return static_cast<FullMolecule*>(c);
-}
-
-inline FullMolecule& downcastMoleculeReferenceFull(MoleculeInterface& c) {
-	mardyn_assert(&static_cast<FullMolecule&>(c) == &dynamic_cast<FullMolecule&>(c));
-	return static_cast<FullMolecule&>(c);
-}
-
-inline MoleculeRMM* downcastMoleculePointerRMM(MoleculeInterface* c) {
-	mardyn_assert(static_cast<MoleculeRMM*>(c) == dynamic_cast<MoleculeRMM*>(c));
-	return static_cast<MoleculeRMM*>(c);
-}
-
 inline MoleculeRMM& downcastMoleculeReferenceRMM(MoleculeInterface& c) {
 	mardyn_assert(&static_cast<MoleculeRMM&>(c) == &dynamic_cast<MoleculeRMM&>(c));
 	return static_cast<MoleculeRMM&>(c);

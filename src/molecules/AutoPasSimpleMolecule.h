@@ -219,8 +219,6 @@ public:
 
 	std::array<double, 3> computeQuadrupole_e(unsigned int i) const override { return emptyArray3(); }
 
-	unsigned long totalMemsize() const override { return sizeof(*this); }
-
 	void setF(double F[3]) override {
 		for (unsigned short i = 0; i < 3; i++) _f[i] = F[i];
 	}

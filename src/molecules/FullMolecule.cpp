@@ -671,12 +671,6 @@ std::ostream& operator<<( std::ostream& os, const FullMolecule& m ) {
 	return os;
 }
 
-
-unsigned long FullMolecule::totalMemsize() const {
-	unsigned long size = sizeof (*this);
-	return size;
-}
-
 void FullMolecule::setSoA(CellDataSoABase * const s) {
 	CellDataSoA * derived;
 	derived = static_cast<CellDataSoA *>(s);
