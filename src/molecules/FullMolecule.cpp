@@ -551,7 +551,7 @@ void FullMolecule::check(unsigned long id) {
     mardyn_assert(isfinite(_I[d]));
     mardyn_assert(isfinite(_invI[d]));
   }
-  _q.check();
+  mardyn_assert(_q.isFinite());
   if (!isfinite(_Vi[0]) || !isfinite(_Vi[1]) || !isfinite(_Vi[2])) {
     std::cout << "\talert: molecule id " << id << " (internal cid " << this->_component->ID() << ") has virial _Vi = ("
          << _Vi[0] << ", " << _Vi[1] << ", " << _Vi[2] << ")" << std::endl;

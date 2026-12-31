@@ -56,7 +56,14 @@ public:
 	/** get coordinate of current force onto molecule */
 	double F(unsigned short d) const override {return _F[d]; }
 
-	/** get molecule's orientation */
+	/** get molecule's orientation
+	 *
+	 * The orientation is the rotation from the coordinate system of the molecule to the one of the simulation box:
+	 * q().rotate() transforms a vector from the molecule to the box system, e.g. the site positions of the component,
+	 * q().rotateinv() transforms from the box to the molecule system.
+	 * The angular momentum D() and the torque M() are given in the box system, the moments of inertia getI() in the
+	 * molecule system.
+	 */
 	const Quaternion& q() const override { return _q; }
 
 
