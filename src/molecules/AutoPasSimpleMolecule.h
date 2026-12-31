@@ -132,9 +132,9 @@ public:
 
 	double getI(unsigned short d) const override { return 1.; }
 
-	double U_rot() override { return 0.; }
+	double U_rot() const override { return 0.; }
 
-	double U_rot_2() override { return 0.; }
+	double U_rot_2() const override { return 0.; }
 
 	void setupSoACache(CellDataSoABase* const s, unsigned iLJ, unsigned iC, unsigned iD, unsigned iQ) override {}
 

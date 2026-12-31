@@ -42,16 +42,16 @@ public:
 	}
 	virtual double F(unsigned short d) const = 0;
 
-	virtual std::array<double, 3> F_arr() {
+	virtual std::array<double, 3> F_arr() const {
 		std::array<double, 3> f_ret{F(0), F(1), F(2)};
 		return f_ret;
 	}
 
-	virtual std::array<double, 3> M_arr() {
+	virtual std::array<double, 3> M_arr() const {
 		std::array<double, 3> m_ret{M(0), M(1), M(2)};
 		return m_ret;
 	}
-	virtual std::array<double, 3> Vi_arr() {
+	virtual std::array<double, 3> Vi_arr() const {
 		std::array<double, 3> vi_ret{Vi(0), Vi(1), Vi(2)};
 		return vi_ret;
 	}
@@ -79,9 +79,9 @@ public:
 
 	virtual double U_trans() const { return 0.5 * mass() * v2(); }
 	virtual double U_trans_2() const { return mass() * v2(); }
-	virtual double U_rot() = 0;
-	virtual double U_rot_2() = 0;
-	virtual double U_kin() { return U_trans() + U_rot(); }
+	virtual double U_rot() const = 0;
+	virtual double U_rot_2() const = 0;
+	virtual double U_kin() const { return U_trans() + U_rot(); }
 
 	virtual void setupSoACache(CellDataSoABase * const s, unsigned iLJ, unsigned iC, unsigned iD, unsigned iQ) = 0;
 

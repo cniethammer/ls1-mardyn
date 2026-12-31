@@ -26,14 +26,10 @@ public:
 	         double qw = 1., double qx = 0., double qy = 0., double qz = 0.,
 	         double Dx = 0., double Dy = 0., double Dz = 0.
 	);
-	FullMolecule(const FullMolecule& m);
-
-	FullMolecule& operator=(const FullMolecule& m);
-
-	~FullMolecule() override {
-		// don't delete SoA
-		_soa = nullptr;
-	}
+	/* The SoA usually belongs to the cell: copies refer to the same SoA and it is not deleted with the molecule. */
+	FullMolecule(const FullMolecule& m) = default;
+	FullMolecule& operator=(const FullMolecule& m) = default;
+	~FullMolecule() override = default;
 
 	/** get molecule ID */
 	unsigned long getID() const override { return _id; }
@@ -99,10 +95,10 @@ public:
 	double U_trans() const override { return 0.5 * _m * v2(); }
 	double U_trans_2() const override { return _m * v2(); }
 	/** return the rotational energy of the molecule */
-	double U_rot() override ;
-	double U_rot_2() override ;
+	double U_rot() const override;
+	double U_rot_2() const override { return 2. * U_rot(); }
 	/** return total kinetic energy of the molecule */
-	double U_kin() override { return U_trans() + U_rot(); }
+	double U_kin() const override { return U_trans() + U_rot(); }
 
 	void setupSoACache(CellDataSoABase * s, unsigned iLJ, unsigned iC, unsigned iD, unsigned iQ) override;
 

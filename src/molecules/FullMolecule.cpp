@@ -50,84 +50,6 @@ FullMolecule::FullMolecule(unsigned long id, Component *component,
 	_M[0] = _M[1] = _M[2] = 0.;
 }
 
-FullMolecule::FullMolecule(const FullMolecule& m) {
-	_id = m._id;
-	_component = m._component;
-	_r[0] = m._r[0];
-	_r[1] = m._r[1];
-	_r[2] = m._r[2];
-	_v[0] = m._v[0];
-	_v[1] = m._v[1];
-	_v[2] = m._v[2];
-	_q = m._q;
-	_L[0] = m._L[0];
-	_L[1] = m._L[1];
-	_L[2] = m._L[2];
-	_F[0] = m._F[0];
-	_F[1] = m._F[1];
-	_F[2] = m._F[2];
-	_M[0] = m._M[0];
-	_M[1] = m._M[1];
-	_M[2] = m._M[2];
-	_Vi[0]= m._Vi[0];
-	_Vi[1]= m._Vi[1];
-	_Vi[2]= m._Vi[2];
-
-	_soa = m._soa;
-	_soa_index_lj = m._soa_index_lj;
-	_soa_index_c = m._soa_index_c;
-	_soa_index_d = m._soa_index_d;
-	_soa_index_q = m._soa_index_q;
-
-	_m = m._m;
-	_I[0] = m._I[0];
-	_I[1] = m._I[1];
-	_I[2] = m._I[2];
-	_invI[0] = m._invI[0];
-	_invI[1] = m._invI[1];
-	_invI[2] = m._invI[2];
-}
-
-FullMolecule& FullMolecule::operator=(const FullMolecule& m) {
-	_id = m._id;
-	_component = m._component;
-	_r[0] = m._r[0];
-	_r[1] = m._r[1];
-	_r[2] = m._r[2];
-	_v[0] = m._v[0];
-	_v[1] = m._v[1];
-	_v[2] = m._v[2];
-	_q = m._q;
-	_L[0] = m._L[0];
-	_L[1] = m._L[1];
-	_L[2] = m._L[2];
-	_F[0] = m._F[0];
-	_F[1] = m._F[1];
-	_F[2] = m._F[2];
-	_M[0] = m._M[0];
-	_M[1] = m._M[1];
-	_M[2] = m._M[2];
-	_Vi[0]= m._Vi[0];
-	_Vi[1]= m._Vi[1];
-	_Vi[2]= m._Vi[2];
-
-	_soa = m._soa;
-	_soa_index_lj = m._soa_index_lj;
-	_soa_index_c = m._soa_index_c;
-	_soa_index_d = m._soa_index_d;
-	_soa_index_q = m._soa_index_q;
-
-	_m = m._m;
-	_I[0] = m._I[0];
-	_I[1] = m._I[1];
-	_I[2] = m._I[2];
-	_invI[0] = m._invI[0];
-	_invI[1] = m._invI[1];
-	_invI[2] = m._invI[2];
-
-	return *this;
-}
-
 std::array<double, 3> FullMolecule::ljcenter_d_abs(unsigned int i) const {
 	mardyn_assert(i < numLJcenters());
 
@@ -390,7 +312,7 @@ void FullMolecule::upd_postF(double dt_halve, double& summv2, double& sumIw2) {
 }
 
 
-double FullMolecule::U_rot() {
+double FullMolecule::U_rot() const {
 	std::array<double, 3> w = _q.rotateinv(_L);
 	double Iw2 = 0.;
 	for (unsigned short d = 0; d < 3; ++d) {
@@ -398,16 +320,6 @@ double FullMolecule::U_rot() {
 		Iw2 += _I[d] * w[d] * w[d];
 	}
 	return 0.5 * Iw2;
-}
-
-double FullMolecule::U_rot_2() {
-	std::array<double, 3> w = _q.rotateinv(_L);
-	double Iw2 = 0.;
-	for (unsigned short d = 0; d < 3; ++d) {
-		w[d] *= _invI[d];
-		Iw2 += _I[d] * w[d] * w[d];
-	}
-	return Iw2;
 }
 
 void FullMolecule::calculate_mv2_Iw2(double& summv2, double& sumIw2) {
@@ -693,6 +605,7 @@ void FullMolecule::buildOwnSoA() {
 
 void FullMolecule::releaseOwnSoA() {
 	delete _soa;
+	_soa = nullptr;
 }
 
 void FullMolecule::setupSoACache(CellDataSoABase* const s, unsigned iLJ, unsigned iC,

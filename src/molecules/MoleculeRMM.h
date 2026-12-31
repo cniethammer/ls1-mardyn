@@ -125,11 +125,11 @@ public:
 		return 0.0;
 	}
 
-	double U_rot() override {
+	double U_rot() const override {
 		return 0.;
 	}
 
-	double U_rot_2() override {
+	double U_rot_2() const override {
 		return 0.;
 	}
 
