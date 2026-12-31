@@ -1,9 +1,3 @@
-/**
- * @file AutoPasFullMolecule.cpp
- * @author seckler
- * @date 20.09.18
- */
-
 #include "AutoPasSimpleMolecule.h"
 #include "utils/mardyn_assert.h"
 
@@ -20,7 +14,6 @@ AutoPasSimpleMolecule::AutoPasSimpleMolecule(unsigned long id, Component* compon
 	} else if (_component != component and component != nullptr) {
 		Log::global_log->warning() << "AutoPasSimpleMolecule can only handle one component" << std::endl;
 		_component = component;
-		// MARDYN_EXIT(error_message.str());
 	}
 }
 
@@ -36,7 +29,6 @@ void AutoPasSimpleMolecule::upd_preF(double dt) {
 }
 
 void AutoPasSimpleMolecule::upd_postF(double dt_halve, double& summv2, double& sumIw2) {
-	using std::isnan;  // C++11 needed
 	double mass = component()->m();
 	double dtInv2m = dt_halve / mass;
 	double v2 = 0.;

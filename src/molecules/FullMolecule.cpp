@@ -369,10 +369,6 @@ void FullMolecule::upd_preF(double dt) {
 }
 
 void FullMolecule::upd_postF(double dt_halve, double& summv2, double& sumIw2) {
-	using std::isnan; // C++11 needed
-
-	//calcFM(); //NOTE: This was moved to simulation.cpp calculateForces() and is called in simulate()
-
 	double dtInv2m = dt_halve / _m;
 	double v2 = 0.;
 	for (unsigned short d = 0; d < 3; ++d) {
@@ -478,9 +474,6 @@ void FullMolecule::writeBinary(std::ostream& ostrm) const {
 }
 
 
-// private functions
-// these are only used when compiling molecule.cpp and therefore might be inlined without any problems
-
 void FullMolecule::clearFM() {
 	mardyn_assert(_soa != nullptr);
 	_F[0] = _F[1] = _F[2] = 0.;
@@ -530,11 +523,7 @@ void FullMolecule::clearFM() {
 
 void FullMolecule::calcFM_site(const std::array<double, 3>& dsite, const std::array<double, 3>& Fsite) {
 #ifndef NDEBUG
-	using std::isnan; // C++11 needed
-
-	/*
-	 * catches NaN assignments
-	 */
+	// catches NaN assignments
 	for (int d = 0; d < 3; d++) {
 		if (std::isnan(dsite[d])) {
 			Log::global_log->error() << "Severe dsite[" << d << "] error for site of m" << _id << std::endl;
@@ -554,9 +543,6 @@ void FullMolecule::calcFM_site(const std::array<double, 3>& dsite, const std::ar
 }
 
 void FullMolecule::calcFM() {
-	using std::isnan; // C++11 needed
-
-	//_M[0] = _M[1] = _M[2] = 0.;
 	unsigned int ns;
 
 	// accumulate virial, dipoles_M and quadrupoles_M:
@@ -640,7 +626,7 @@ void FullMolecule::calcFM() {
 #ifndef NDEBUG
 void FullMolecule::check(unsigned long id) {
 
-  using std::isfinite; // C++11 needed
+  using std::isfinite;
 
   mardyn_assert(_id == id);
   mardyn_assert(_m > 0.0);
@@ -651,7 +637,6 @@ void FullMolecule::check(unsigned long id) {
     mardyn_assert(isfinite(_F[d]));
     mardyn_assert(isfinite(_M[d]));
     mardyn_assert(isfinite(_I[d]));
-    // mardyn_assert(!std::isnan(_Vi[d]));
     mardyn_assert(isfinite(_invI[d]));
   }
   _q.check();

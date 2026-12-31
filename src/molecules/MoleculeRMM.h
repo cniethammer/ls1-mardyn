@@ -45,7 +45,7 @@ public:
 		}
 	}
 
-	// copy constructor should always create an AOS molecule?
+	/** Always creates a molecule with AOS storage. */
 	MoleculeRMM(const MoleculeRMM& other) {
 		_state = STORAGE_AOS;
 		for (int d = 0; d < 3; ++d) {
@@ -134,8 +134,7 @@ public:
 	}
 
 	void setupSoACache(CellDataSoABase * const s, unsigned iLJ, unsigned /*iC*/, unsigned /*iD*/, unsigned /*iQ*/) override {
-		mardyn_assert(false);
-		// should this ever be like called?
+		mardyn_assert(false); // not used in RMM mode
 		setSoA(s);
 		_soa_index = iLJ;
 	}
@@ -260,14 +259,13 @@ public:
 
 private:
 	static std::array<double, 3> emptyArray3() {
-		//mardyn_assert(false);
 		std::array<double, 3> ret{0., 0., 0.};
 		return ret;
 	}
 
 	static void initStaticVars();
 
-    static Component *_component;  /**< IDentification number of its component type */
+    static Component *_component;  /**< component of all molecules */
     static Quaternion _quaternion;
     static bool _initCalled;
 

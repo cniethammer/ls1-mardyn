@@ -1,10 +1,3 @@
-/*
- * MoleculeInterface.h
- *
- *  Created on: 21 Jan 2017
- *      Author: tchipevn
- */
-
 #ifndef SRC_MOLECULES_MOLECULEINTERFACE_H_
 #define SRC_MOLECULES_MOLECULEINTERFACE_H_
 
@@ -76,9 +69,8 @@ public:
 
 	inline virtual void move(int d, double dr) = 0;
 
-	//by Stefan Becker
+	/** get the principal moment of inertia */
 	virtual double getI(unsigned short d) const = 0;
-
 
 	virtual double v2() const {return v(0)*v(0)+v(1)*v(1)+v(2)*v(2); }
 	virtual double F2() const {return F(0)*F(0)+F(1)*F(1)+F(2)*F(2); }
@@ -101,13 +93,13 @@ public:
 	virtual unsigned int numDipoles() const = 0;
 	virtual unsigned int numQuadrupoles() const = 0;
 
-	// relative positions to CM
+	// site positions relative to the center of mass
 	virtual std::array<double, 3> ljcenter_d(unsigned int i) const = 0;
 	virtual std::array<double, 3> charge_d(unsigned int i) const = 0;
 	virtual std::array<double, 3> dipole_d(unsigned int i) const = 0;
 	virtual std::array<double, 3> quadrupole_d(unsigned int i) const = 0;
 
-	// absolute positions to global zero
+	// absolute site positions
 	virtual std::array<double, 3> site_d_abs(unsigned int i) const = 0;
 	virtual std::array<double, 3> ljcenter_d_abs(unsigned int i) const = 0;
 	virtual std::array<double, 3> charge_d_abs(unsigned int i) const = 0;
@@ -128,7 +120,13 @@ public:
 		return d2;
 	}
 
-	//calculates orientation angle for ARDF
+	/** calculate the cosine of the angle between the molecule axis and the distance vector to another molecule
+	 *
+	 * Used for the angular radial distribution function (ARDF).
+	 * @param[in]  molecule2 the other molecule
+	 * @param[out] dr        distance vector to molecule2
+	 * @param[in]  d2        square of the distance to molecule2
+	 */
 	double orientationAngle(const MoleculeInterface& molecule2, double dr[3], double d2) const {
 
 		double cosPhi = 0.;
@@ -199,10 +197,9 @@ public:
 	virtual void upd_postF(double dt_halve, double& summv2, double& sumIw2) = 0;
 
 	// Integration for single-centered molecules in RMM mode.
-	// Explicit Euler and LeapFrog without time-splitting for single-centered molecules are identical
-	// up to interpretation of whether the velocities are stored at (t) or at (t+dt/2)  (right?)
-	// Placing it here, so that we can
-	// verify the RMM code against the non-RMM code.
+	// For these molecules, explicit Euler and leapfrog without time-splitting are identical, except for whether
+	// the velocities are interpreted as stored at (t) or at (t+dt/2).
+	// Defined here to allow verifying the RMM code against the non-RMM code.
 	void ee_upd_preF(double dt) {
 		for (unsigned short d = 0; d < 3; ++d) {
 			setr(d,r(d) + dt * v(d));
@@ -213,8 +210,6 @@ public:
 		dt
 #endif
 		, double& summv2) {
-
-		//calcFM(); //NOTE: This was moved to simulation.cpp calculateForces() and is called in simulate()
 
 #ifndef ENABLE_REDUCED_MEMORY_MODE
 		double dtInvM = dt / component()->m();
@@ -252,14 +247,13 @@ public:
 		return in;
 	}
 
-	/** In almost all cases, molecule's caches are stored in SoAs.
-	 * In some rare instances (e.g. ParticleContainer::getEnergy())
-	 * a molecule should rather better exist alone and not be part of a particleCell.
-	 * This function allocates a new SoA.
-	 * Remember to release it when no longer necessary! */
+	/** Allocate an own SoA for a molecule which is not part of a particle cell (e.g. in ParticleContainer::getEnergy()).
+	 * Usually, the site data of a molecule is stored in the SoA of its cell.
+	 * The SoA has to be released with releaseOwnSoA().
+	 */
 	virtual void buildOwnSoA() = 0;
 
-	/** See above comment.*/
+	/** Release the SoA allocated by buildOwnSoA(). */
 	virtual void releaseOwnSoA() = 0;
 };
 
@@ -268,8 +262,7 @@ public:
  * @param[in]  ds1 absolute position of site 1
  * @param[in]  ds2 absolute position of site 2
  * @param[out] drs distance vector site-site
- * @param[out] dr2 distance site-site
- *
+ * @param[out] dr2 square of the distance site-site
  */
 inline void SiteSiteDistanceAbs(const double ds1[3], const double ds2[3], double drs[3], double& dr2)
 {

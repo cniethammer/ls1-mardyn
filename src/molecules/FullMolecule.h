@@ -19,10 +19,7 @@ class CellDataSoA;
 class FullMolecule final : public MoleculeInterface {
 
 public:
-	// TODO Correct this constructor: the components vector is optional,
-	// but if it is left away, all pointer data is not initialized (which is not
-	// neccessarily bad), but then assertions fail (e.g. in the destructor) and we can't
-	// use it's instances.
+	/** The component is optional, but the mass is only initialized once a component is set. */
 	FullMolecule(unsigned long id = 0, Component *component = nullptr,
 	         double rx = 0., double ry = 0., double rz = 0.,
 	         double vx = 0., double vy = 0., double vz = 0.,
@@ -70,10 +67,10 @@ public:
 	/** set molecule's orientation */
 	void setq(Quaternion q) override{ _q = q; }
 
-	/** get coordinate of the rotatational speed */
+	/** get coordinate of the angular momentum */
 	double D(unsigned short d) const override { return _L[d]; }
 
-	/** get coordinate of the current angular momentum  onto molecule */
+	/** get coordinate of the current torque onto molecule */
 	double M(unsigned short d) const override { return _M[d]; }
 
 	/** get the virial **/
@@ -111,9 +108,6 @@ public:
 
 	void setSoA(CellDataSoABase * s) override;
 
-	/* TODO: Maybe we should better do this using the component directly?
-	 * In the GNU STL vector.size() causes two memory accesses and one subtraction!
-	 */
 	/** get number of sites */
 	unsigned int numSites() const override { return _component->numSites(); }
 	unsigned int numLJcenters() const override { return _component->numLJcenters(); }
@@ -178,10 +172,11 @@ public:
 		}
 	}
 
-	/* TODO: Is this realy necessary? Better use a function like dist2(m1.r(), m2.r()). */
 	/** Calculate the difference vector and return the square (euclidean) distance.
 	 *
-	 *  \param molecule2 molecule to which the distance shall be calculated
+	 * Hides MoleculeInterface::dist2() to avoid its virtual function calls for each pair of molecules.
+	 * @param[in]  molecule2 molecule to which the distance shall be calculated
+	 * @param[out] dr        distance vector to molecule2
 	 */
 	double dist2(const FullMolecule& molecule2, double dr[3]) const {
 		double d2 = 0.;
@@ -193,12 +188,12 @@ public:
 	}
 
 	/** set force acting on molecule
-	 * @param[out] F force vector (x,y,z)
+	 * @param F force vector (x,y,z)
 	 */
 	void setF(double F[3]) override { for(int d = 0; d < 3; d++ ) { _F[d] = F[d]; } }
 
-	/** set momentum acting on molecule
-	 * @param M force vector (x,y,z)
+	/** set torque acting on molecule
+	 * @param M torque vector (x,y,z)
 	 */
 	void setM(double M[3]) override { for(int d = 0; d < 3; d++ ) { _M[d] = M[d]; } }
 	void setVi(double Vi[3]) override { for(int d = 0; d < 3; d++) { _Vi[d] = Vi[d]; } }
@@ -253,14 +248,7 @@ public:
 	/** perform data consistency check for the molecule (only debug mode) */
 	void check(unsigned long id) override;
 
-	/** In almost all cases, molecule's caches are stored in SoAs.
-	 * In some rare instances (e.g. ParticleContainer::getEnergy())
-	 * a molecule should rather better exist alone and not be part of a particleCell.
-	 * This function allocates a new SoA.
-	 * Remember to release it when no longer necessary! */
 	void buildOwnSoA() override;
-
-	/** See above comment.*/
 	void releaseOwnSoA() override;
 
 private:
@@ -299,21 +287,21 @@ private:
 	/** calculate forces and moments for already given site forces, for this precise site */
 	void calcFM_site(const std::array<double, 3>& d, const std::array<double, 3>& F);
 
-    Component *_component;  /**< IDentification number of its component type */
+    Component *_component;  /**< component to which the molecule belongs */
 	std::array<double, 3> _r;  /**< position coordinates */
 	std::array<double, 3> _F;  /**< forces */
 	std::array<double, 3> _v;  /**< velocity */
 	Quaternion _q; /**< angular orientation */
-	std::array<double, 3> _M;  /**< torsional moment */
+	std::array<double, 3> _M;  /**< torque */
 	std::array<double, 3> _L;  /**< angular momentum */
-	std::array<double, 3> _Vi; /** Virial tensor **/
-    unsigned long _id;  /**< IDentification number of that molecule */
+	std::array<double, 3> _Vi; /**< virial */
+    unsigned long _id;  /**< molecule ID */
 
 	double _m; /**< total mass */
-	std::array<double, 3> _I = {0., 0.,0.};
-	std::array<double, 3> _invI = {0.,0.,0.};  // moment of inertia for principal axes and it's inverse
+	std::array<double, 3> _I = {0., 0.,0.};  /**< principal moments of inertia */
+	std::array<double, 3> _invI = {0.,0.,0.};  /**< inverse of the moments of inertia, 0 if the moment is 0 */
 
-	/* absolute positions are stored in the soa. Work-arounds to get the relative ones*/
+	/* SoA with the absolute positions and forces of the sites and the index of the first site of each type */
 	CellDataSoA * _soa;
 	unsigned _soa_index_lj;
 	unsigned _soa_index_c;

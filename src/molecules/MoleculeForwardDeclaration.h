@@ -1,10 +1,3 @@
-/*
- * MoleculeForwardDeclaration.h
- *
- *  Created on: Jan 28, 2017
- *      Author: tchipevn
- */
-
 #ifndef SRC_MOLECULES_MOLECULEFORWARDDECLARATION_H_
 #define SRC_MOLECULES_MOLECULEFORWARDDECLARATION_H_
 

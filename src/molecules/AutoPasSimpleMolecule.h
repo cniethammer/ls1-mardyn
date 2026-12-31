@@ -1,9 +1,3 @@
-/**
- * @file AutoPasFullMolecule.h
- * @author seckler
- * @date 20.09.18
- */
-
 #pragma once
 
 #include <molecularDynamicsLibrary/MoleculeLJ.h>
@@ -33,10 +27,6 @@ public:
 
     /**
      * The type for the SoA storage.
-     *
-     * @note The attribute owned is of type float but treated as a bool.
-     * This means it shall always only take values 0.0 (=false) or 1.0 (=true).
-     * The reason for this is the easier use of the value in calculations (See LJFunctor "energyFactor")
      */
     using SoAArraysType =
         typename autopas::utils::SoAType<AutoPasSimpleMolecule *, size_t /*id*/, double /*x*/, double /*y*/,
@@ -47,7 +37,6 @@ public:
      * Getter, which allows access to an attribute using the corresponding attribute name (defined in AttributeNames).
      * @tparam attribute Attribute name.
      * @return Value of the requested attribute.
-     * @note The value of owned is return as floating point number (true = 1.0, false = 0.0).
      */
     template <AttributeNames attribute>
     constexpr typename std::tuple_element<static_cast<size_t>(attribute), SoAArraysType>::type::value_type get() {
@@ -80,7 +69,6 @@ public:
      * Setter, which allows set an attribute using the corresponding attribute name (defined in AttributeNames).
      * @tparam attribute Attribute name.
      * @param value New value of the requested attribute.
-     * @note The value of owned is extracted from a floating point number (true = 1.0, false = 0.0).
      */
     template <AttributeNames attribute>
     constexpr void set(
@@ -142,7 +130,6 @@ public:
 
 	inline void move(int d, double dr) override { setr(d, r(d) + dr); }
 
-	// by Stefan Becker
 	double getI(unsigned short d) const override { return 1.; }
 
 	double U_rot() override { return 0.; }
@@ -293,7 +280,6 @@ public:
 
 private:
 	static std::array<double, 3> emptyArray3() {
-		// mardyn_assert(false);
 		std::array<double, 3> ret{0., 0., 0.};
 		return ret;
 	}

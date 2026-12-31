@@ -1,10 +1,3 @@
-/*
- * MoleculeRMM.cpp
- *
- *  Created on: 21 Jan 2017
- *      Author: tchipevn
- */
-
 #include "MoleculeRMM.h"
 #include "Simulation.h"
 #include "utils/mardyn_assert.h"
