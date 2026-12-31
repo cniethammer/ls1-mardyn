@@ -3,6 +3,7 @@
 
 #include "MoleculeInterface.h"
 #include "particleContainer/adapter/vectorization/SIMD_TYPES.h"
+#include "utils/mardyn_assert.h"
 
 #ifdef UNIT_TESTS
 #define DEBUG_FUNCTIONALITY_HACKS
@@ -283,5 +284,10 @@ private:
 };
 
 std::ostream& operator<<( std::ostream& os, const MoleculeRMM& m );
+
+inline MoleculeRMM& downcastMoleculeReferenceRMM(MoleculeInterface& c) {
+	mardyn_assert(&static_cast<MoleculeRMM&>(c) == &dynamic_cast<MoleculeRMM&>(c));
+	return static_cast<MoleculeRMM&>(c);
+}
 
 #endif /* SRC_MOLECULES_MOLECULERMM_H_ */

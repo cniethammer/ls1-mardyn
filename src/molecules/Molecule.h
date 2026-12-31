@@ -1,36 +1,20 @@
-/*
- * Molecule.h
- *
- *  Created on: Jan 28, 2017
- *      Author: tchipevn
- */
-
 #ifndef SRC_MOLECULES_MOLECULE_H_
 #define SRC_MOLECULES_MOLECULE_H_
 
-/**
- * the old class Molecule is now called FullMolecule and it implements MoleculeInterface.
- * Please bear with us and introduce the necessary changes in MoleculeInterface
- * and provide a stub at least for compiling MoleculeRMM
+/* The class used as Molecule is selected at compile time. All variants implement the MoleculeInterface:
+ * - MoleculeRMM: reduced memory mode (ENABLE_REDUCED_MEMORY_MODE)
+ * - AutoPasSimpleMolecule: AutoPas particle container (MARDYN_AUTOPAS)
+ * - FullMolecule: default
  */
-
-#include "FullMolecule.h"
-#include "MoleculeRMM.h"
-
-#ifndef ENABLE_REDUCED_MEMORY_MODE
-#ifdef MARDYN_AUTOPAS
+#if defined(ENABLE_REDUCED_MEMORY_MODE)
+	#include "MoleculeRMM.h"
+	typedef MoleculeRMM Molecule;
+#elif defined(MARDYN_AUTOPAS)
 	#include "AutoPasSimpleMolecule.h"
 	typedef AutoPasSimpleMolecule Molecule;
 #else
+	#include "FullMolecule.h"
 	typedef FullMolecule Molecule;
 #endif
-#else
-	typedef MoleculeRMM Molecule;
-#endif
-
-inline MoleculeRMM& downcastMoleculeReferenceRMM(MoleculeInterface& c) {
-	mardyn_assert(&static_cast<MoleculeRMM&>(c) == &dynamic_cast<MoleculeRMM&>(c));
-	return static_cast<MoleculeRMM&>(c);
-}
 
 #endif /* SRC_MOLECULES_MOLECULE_H_ */
