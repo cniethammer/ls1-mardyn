@@ -166,9 +166,8 @@ TEST_CASE("Products combine rotations in the right order", "[Quaternion]") {
 		q *= rotationX;
 		checkVector(q.rotate({0., 1., 0.}), 0., 0., 1.);
 	}
-	SECTION("multiply_left() multiplies from the left: rotationZ is applied first") {
-		Quaternion q = rotationZ;
-		q.multiply_left(rotationX);
+	SECTION("operator*: rotationZ is applied first") {
+		const Quaternion q = rotationX * rotationZ;
 		checkVector(q.rotate({0., 1., 0.}), -1., 0., 0.);
 	}
 }
@@ -190,9 +189,8 @@ TEST_CASE("Rotation matrices correspond to rotate() and rotateinv()", "[Quaterni
 
 TEST_CASE("differentiate() calculates the time derivative for an angular velocity", "[Quaternion]") {
 	const Quaternion q(1., 2., 3., 4.);
-	Quaternion dqdt;
 	// 0.5 * (1 + 2i + 3j + 4k) * (5i + 6j + 7k)
-	q.differentiate({5., 6., 7.}, dqdt);
+	const Quaternion dqdt = q.differentiate({5., 6., 7.});
 	checkQuaternion(dqdt, -28., 1., 6., 2.);
 }
 

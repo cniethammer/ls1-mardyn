@@ -270,20 +270,14 @@ void FullMolecule::upd_preF(double dt) {
 	std::array<double, 3> w = _q.rotateinv(_L);
 	for (unsigned short d = 0; d < 3; ++d)
 		w[d] *= _invI[d];
-	Quaternion qhalfstep;
-	_q.differentiate(w, qhalfstep);
-	qhalfstep *= dt_halve;
-	qhalfstep += _q;
+	Quaternion qhalfstep = _q + dt_halve * _q.differentiate(w);
 	qhalfstep.normalize();
 	for (unsigned short d = 0; d < 3; ++d)
 		_L[d] += dt_halve * _M[d];
 	w = qhalfstep.rotateinv(_L);
 	for (unsigned short d = 0; d < 3; ++d)
 		w[d] *= _invI[d];
-	Quaternion qincr;
-	qhalfstep.differentiate(w, qincr);
-	qincr *= dt;
-	_q += qincr;
+	_q += dt * qhalfstep.differentiate(w);
 	_q.normalize();
 }
 

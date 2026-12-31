@@ -1,25 +1,17 @@
 #include "Quaternion.h"
 
+#include <cassert>
 #include <cmath>
-#include <cstdint>
 
-Quaternion::Quaternion(const double& alpha_rad, const std::array<double,3>& n)
-{
-	// normalize rotation axis vector n
-	double length = 0.0;
-	for(uint16_t d=0; d<3; ++d)
-		length += n.at(d)*n.at(d);
-	double inv_length = 1./std::sqrt(length);
-	std::array<double,3> n_norm;
-	for(uint16_t d=0; d<3; ++d)
-		n_norm.at(d) = n.at(d) * inv_length;
-
-	double alpha_rad_half = 0.5*alpha_rad;
-	double sin_alpha_rad_half = std::sin(alpha_rad_half);
-	m_qw = std::cos(alpha_rad_half);
-	m_qx = sin_alpha_rad_half * n_norm.at(0);
-	m_qy = sin_alpha_rad_half * n_norm.at(1);
-	m_qz = sin_alpha_rad_half * n_norm.at(2);
+Quaternion::Quaternion(double alpha_rad, const std::array<double, 3>& n) {
+	const double length2 = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
+	assert(length2 > 0.);
+	const double inv_length = 1. / std::sqrt(length2);
+	const double sin_alpha_half = std::sin(.5 * alpha_rad);
+	m_qw = std::cos(.5 * alpha_rad);
+	m_qx = sin_alpha_half * (n[0] * inv_length);
+	m_qy = sin_alpha_half * (n[1] * inv_length);
+	m_qz = sin_alpha_half * (n[2] * inv_length);
 }
 
 Quaternion& Quaternion::operator*=(const Quaternion& q) {
@@ -31,16 +23,6 @@ Quaternion& Quaternion::operator*=(const Quaternion& q) {
 	m_qx = qx;
 	m_qw = qw;
 	return *this;
-}
-
-void Quaternion::multiply_left(const Quaternion& q) {
-	double qw = q.m_qw*m_qw - q.m_qx*m_qx - q.m_qy*m_qy - q.m_qz*m_qz;
-	double qx = q.m_qw*m_qx + q.m_qx*m_qw + q.m_qy*m_qz - q.m_qz*m_qy;
-	double qy = q.m_qw*m_qy + q.m_qy*m_qw + q.m_qz*m_qx - q.m_qx*m_qz;
-	m_qz = q.m_qw*m_qz + q.m_qz*m_qw + q.m_qx*m_qy - q.m_qy*m_qx;
-	m_qy = qy;
-	m_qx = qx;
-	m_qw = qw;
 }
 
 std::array<double, 3> Quaternion::rotate(const std::array<double, 3>& d) const {
@@ -89,11 +71,11 @@ std::array<double, 3> Quaternion::rotateinv(const std::array<double, 3>& d) cons
 	return drot;
 }
 
-void Quaternion::differentiate(const std::array<double, 3>& w, Quaternion& dqdt) const {
-	dqdt.m_qw = .5 * ( -m_qx*w[0] - m_qy*w[1] - m_qz*w[2] );
-	dqdt.m_qx = .5 * (  m_qw*w[0] - m_qz*w[1] + m_qy*w[2] );
-	dqdt.m_qy = .5 * (  m_qz*w[0] + m_qw*w[1] - m_qx*w[2] );
-	dqdt.m_qz = .5 * ( -m_qy*w[0] + m_qx*w[1] + m_qw*w[2] );
+Quaternion Quaternion::differentiate(const std::array<double, 3>& w) const {
+	return Quaternion(.5 * (-m_qx * w[0] - m_qy * w[1] - m_qz * w[2]),
+					  .5 * ( m_qw * w[0] - m_qz * w[1] + m_qy * w[2]),
+					  .5 * ( m_qz * w[0] + m_qw * w[1] - m_qx * w[2]),
+					  .5 * (-m_qy * w[0] + m_qx * w[1] + m_qw * w[2]));
 }
 
 void Quaternion::getRotMatrix(double R[3][3]) const {

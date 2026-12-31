@@ -31,7 +31,7 @@ public:
 	 * @param[in] alpha_rad the rotation angle in radians
 	 * @param[in] n         vector along the rotation axis, of any length except zero
 	 */
-	Quaternion(const double& alpha_rad, const std::array<double,3>& n);
+	Quaternion(double alpha_rad, const std::array<double, 3>& n);
 
 	/** @return real part \f$ q_w \f$ */
 	double qw() const { return m_qw; }
@@ -109,12 +109,6 @@ public:
 	Quaternion& operator*=(const Quaternion& q);
 
 	/**
-	 * multiply by a quaternion from the left: \f$ q \cdot this \f$, i.e. the rotation q is applied after this one
-	 * @param[in] q the left factor
-	 */
-	void multiply_left(const Quaternion& q);
-
-	/**
 	 * apply the rotation represented by this quaternion to d: \f$ q d \bar{q} \f$
 	 * @param[in] d the vector to be rotated
 	 * @return result vector of the rotation
@@ -152,10 +146,10 @@ public:
 
 	/**
 	 * calculate the time derivative of this quaternion: \f$ \dot{q} = \frac{1}{2} q \omega \f$
-	 * @param[in]  w    angular velocity \f$ \omega \f$ in the rotating coordinate system
-	 * @param[out] dqdt time derivative \f$ \dot{q} \f$
+	 * @param[in] w angular velocity \f$ \omega \f$ in the rotating coordinate system
+	 * @return time derivative \f$ \dot{q} \f$
 	 */
-	void differentiate(const std::array<double, 3>& w, Quaternion& dqdt) const;
+	Quaternion differentiate(const std::array<double, 3>& w) const;
 
 	/**
 	 * calculate the matrix of the rotation represented by this quaternion:
