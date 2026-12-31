@@ -8,7 +8,6 @@
 #include "particleContainer/ParticleCell.h"
 #include "particleContainer/FullParticleCell.h"
 #include "molecules/Molecule.h"
-#include "utils/UnorderedVector.h"
 #include "utils/mardyn_assert.h"
 
 #include <vector>
@@ -77,12 +76,13 @@ int FullParticleCell::getMoleculeCount() const {
 }
 
 bool FullParticleCell::deleteMoleculeByIndex(size_t index) {
-//	mardyn_assert(index >= 0); - this is always true now
 	mardyn_assert(index < _molecules.size());
 
-	bool found = true;
-	UnorderedVector::fastRemove(_molecules, index);
-	return found;
+	// The molecules in a cell have no particular order. So fill the gap with the last molecule instead of
+	// moving all following ones. Iterators rely on this: the next molecule to visit is again at index.
+	_molecules[index] = _molecules.back();
+	_molecules.pop_back();
+	return true;
 }
 
 void FullParticleCell::preUpdateLeavingMolecules() {

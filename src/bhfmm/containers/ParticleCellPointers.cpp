@@ -7,7 +7,6 @@
 
 #include "ParticleCellPointers.h"
 #include "molecules/Molecule.h"
-#include "utils/UnorderedVector.h"
 
 #include "utils/mardyn_assert.h"
 #include <vector>

@@ -6,7 +6,6 @@ target_sources(MarDyn
         FixedSizeQueueTest.cpp
         PermutationTest.cpp
         RandomTest.cpp
-        UnorderedVectorTest.cpp
     )
 
 mardyn_add_catch2_test(StringUtilsTest
