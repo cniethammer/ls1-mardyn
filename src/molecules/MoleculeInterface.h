@@ -17,14 +17,6 @@
 
 class MoleculeInterface {
 public:
-	static std::array<vcp_real_calc, 3> convert_double_to_vcp_real_calc(const std::array<double,3>& v) {
-		std::array<vcp_real_calc, 3> ret;
-		for (int d = 0; d < 3; ++d) {
-			ret[d] = static_cast<vcp_real_calc>(v[d]);
-		}
-		return ret;
-	}
-
 	virtual ~MoleculeInterface() {}
 	virtual unsigned long getID() const = 0;
 	virtual void setid(unsigned long id) = 0;
@@ -77,10 +69,6 @@ public:
 	virtual void setq(Quaternion q)= 0;
 
 	virtual double D(unsigned short d) const = 0;
-	std::array<double, 3> D_arr() const {
-		std::array<double, 3> ret{D(0), D(1), D(2)};
-		return ret;
-	}
 	virtual double M(unsigned short d) const = 0;
 	virtual double Vi(unsigned short d) const = 0;
 
@@ -103,15 +91,9 @@ public:
 	virtual double U_rot_2() = 0;
 	virtual double U_kin() { return U_trans() + U_rot(); }
 
-	virtual void updateMassInertia() = 0;
-
 	virtual void setupSoACache(CellDataSoABase * const s, unsigned iLJ, unsigned iC, unsigned iD, unsigned iQ) = 0;
 
 	virtual void setSoA(CellDataSoABase * const s) = 0;
-	virtual void setStartIndexSoA_LJ(unsigned i) = 0;
-	virtual void setStartIndexSoA_C(unsigned i) = 0;
-	virtual void setStartIndexSoA_D(unsigned i) = 0;
-	virtual void setStartIndexSoA_Q(unsigned i) = 0;
 
 	virtual unsigned int numSites() const = 0;
 	virtual unsigned int numLJcenters() const = 0;
@@ -136,18 +118,6 @@ public:
 	virtual std::array<double, 3> quadrupole_e(unsigned int i) const = 0;
 
 	virtual std::array<double, 3> site_F(unsigned int i) const = 0;
-	virtual std::array<double, 3> ljcenter_F(unsigned int i) const = 0;
-	virtual std::array<double, 3> charge_F(unsigned int i) const = 0;
-	virtual std::array<double, 3> dipole_F(unsigned int i) const = 0;
-	virtual std::array<double, 3> quadrupole_F(unsigned int i) const = 0;
-
-	virtual void normalizeQuaternion() = 0;
-	virtual std::array<double, 3> computeLJcenter_d(unsigned int i) const = 0;
-	virtual std::array<double, 3> computeCharge_d(unsigned int i) const = 0;
-	virtual std::array<double, 3> computeDipole_d(unsigned int i) const = 0;
-	virtual std::array<double, 3> computeQuadrupole_d(unsigned int i) const = 0;
-	virtual std::array<double, 3> computeDipole_e(unsigned int i) const = 0;
-	virtual std::array<double, 3> computeQuadrupole_e(unsigned int i) const = 0;
 
 	double dist2(const MoleculeInterface& molecule2, double dr[3]) const {
 		double d2 = 0.;

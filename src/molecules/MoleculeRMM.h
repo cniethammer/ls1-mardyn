@@ -79,7 +79,6 @@ public:
 
 	void setComponent(Component *component) override {
 		_component = component;
-		this->updateMassInertia();
 	}
 
 	Component* component() const override {
@@ -125,9 +124,6 @@ public:
 		return 0.0;
 	}
 
-	void updateMassInertia() override {}
-
-
 	double U_rot() override {
 		return 0.;
 	}
@@ -145,17 +141,8 @@ public:
 
 	void setSoA(CellDataSoABase * s) override;
 
-	void setStartIndexSoA_LJ(unsigned i) override {
+	void setStartIndexSoA_LJ(unsigned i) {
 		_soa_index = i;
-	}
-	void setStartIndexSoA_C(unsigned /*i*/) override {
-		mardyn_assert(false);
-	}
-	void setStartIndexSoA_D(unsigned /*i*/) override {
-		mardyn_assert(false);
-	}
-	void setStartIndexSoA_Q(unsigned /*i*/) override {
-		mardyn_assert(false);
 	}
 
 	unsigned int numSites() const override {
@@ -192,18 +179,6 @@ public:
 	std::array<double, 3> quadrupole_e(unsigned int /*i*/) const override { return emptyArray3(); }
 
 	std::array<double, 3> site_F(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> ljcenter_F(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> charge_F(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> dipole_F(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> quadrupole_F(unsigned int /*i*/) const override { return emptyArray3(); }
-
-	void normalizeQuaternion() override {}
-	std::array<double, 3> computeLJcenter_d(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> computeCharge_d(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> computeDipole_d(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> computeQuadrupole_d(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> computeDipole_e(unsigned int /*i*/) const override { return emptyArray3(); }
-	std::array<double, 3> computeQuadrupole_e(unsigned int /*i*/) const override { return emptyArray3(); }
 
 	void setF(double /*F*/ [3]) override {}
 	void setM(double /*M*/[3]) override {}

@@ -43,7 +43,7 @@ public:
 	/** set molecule ID */
 	void setid(unsigned long id) override { _id = id; }
 	/** set the molecule's component */
-	void setComponent(Component *component) override { _component = component; this->updateMassInertia();}
+	void setComponent(Component *component) override { _component = component; updateMassInertia(); }
 	/** return pointer to component to which the molecule belongs */
 	Component* component() const override { return _component; }
 	/** get component lookUpID */
@@ -85,21 +85,6 @@ public:
 
 	/** get the moment of inertia of a particle */
 	double getI(unsigned short d) const override { return _I[d]; }
-	/** update mass and moment of inertia by component definition */
-	void updateMassInertia() override {
-		if (_component != nullptr) {
-			_m = _component->m();
-			_I[0] = _component->I11();
-			_I[1] = _component->I22();
-			_I[2] = _component->I33();
-			for (unsigned short d = 0; d < 3; ++d) {
-				if (_I[d] != 0.)
-					_invI[d] = 1. / _I[d];
-				else
-					_invI[d] = 0.;
-			}
-		}
-	}
 
 	/** calculate and return the square velocity */
 	double v2() const override {return _v[0]*_v[0]+_v[1]*_v[1]+_v[2]*_v[2]; }
@@ -125,10 +110,6 @@ public:
 	void setupSoACache(CellDataSoABase * s, unsigned iLJ, unsigned iC, unsigned iD, unsigned iQ) override;
 
 	void setSoA(CellDataSoABase * s) override;
-	void setStartIndexSoA_LJ(unsigned i) override {_soa_index_lj = i;}
-	void setStartIndexSoA_C(unsigned i) override {_soa_index_c = i;}
-	void setStartIndexSoA_D(unsigned i) override {_soa_index_d = i;}
-	void setStartIndexSoA_Q(unsigned i) override {_soa_index_q = i;}
 
 	/* TODO: Maybe we should better do this using the component directly?
 	 * In the GNU STL vector.size() causes two memory accesses and one subtraction!
@@ -142,16 +123,20 @@ public:
 
 
 	std::array<double, 3> ljcenter_d(unsigned int i) const override {
-		return computeLJcenter_d(i);
+		mardyn_assert(_q.isNormalized());
+		return _q.rotate(_component->ljcenter(i).r());
 	}
 	std::array<double, 3> charge_d(unsigned int i) const override {
-		return computeCharge_d(i);
+		mardyn_assert(_q.isNormalized());
+		return _q.rotate(_component->charge(i).r());
 	}
 	std::array<double, 3> dipole_d(unsigned int i) const override {
-		return computeDipole_d(i);
+		mardyn_assert(_q.isNormalized());
+		return _q.rotate(_component->dipole(i).r());
 	}
 	std::array<double, 3> quadrupole_d(unsigned int i) const override {
-		return computeQuadrupole_d(i);
+		mardyn_assert(_q.isNormalized());
+		return _q.rotate(_component->quadrupole(i).r());
 	}
 
 	std::array<double, 3> site_d_abs(unsigned int i) const override {
@@ -191,38 +176,6 @@ public:
 		} else { mardyn_assert(i < n4);
 			return quadrupole_F(i - n3);
 		}
-	}
-	std::array<double, 3> ljcenter_F(unsigned int i) const override;
-	std::array<double, 3> charge_F(unsigned int i) const override;
-	std::array<double, 3> dipole_F(unsigned int i) const override;
-	std::array<double, 3> quadrupole_F(unsigned int i) const override;
-
-	void normalizeQuaternion() override {
-		_q.normalize();
-	}
-	std::array<double, 3> computeLJcenter_d(unsigned int i) const override {
-		mardyn_assert(_q.isNormalized());
-		return _q.rotate(_component->ljcenter(i).r());
-	}
-	std::array<double, 3> computeCharge_d(unsigned int i) const override {
-		mardyn_assert(_q.isNormalized());
-		return _q.rotate(_component->charge(i).r());
-	}
-	std::array<double, 3> computeDipole_d(unsigned int i) const override {
-		mardyn_assert(_q.isNormalized());
-		return _q.rotate(_component->dipole(i).r());
-	}
-	std::array<double, 3> computeQuadrupole_d(unsigned int i) const override {
-		mardyn_assert(_q.isNormalized());
-		return _q.rotate(_component->quadrupole(i).r());
-	}
-	std::array<double, 3> computeDipole_e(unsigned int i) const override {
-		mardyn_assert(_q.isNormalized());
-		return _q.rotate(_component->dipole(i).e());
-	}
-	std::array<double, 3> computeQuadrupole_e(unsigned int i) const override {
-		mardyn_assert(_q.isNormalized());
-		return _q.rotate(_component->quadrupole(i).e());
 	}
 
 	/* TODO: Is this realy necessary? Better use a function like dist2(m1.r(), m2.r()). */
@@ -310,7 +263,39 @@ public:
 	/** See above comment.*/
 	void releaseOwnSoA() override;
 
-protected:
+private:
+	/** update mass and moment of inertia by component definition */
+	void updateMassInertia() {
+		if (_component != nullptr) {
+			_m = _component->m();
+			_I[0] = _component->I11();
+			_I[1] = _component->I22();
+			_I[2] = _component->I33();
+			for (unsigned short d = 0; d < 3; ++d) {
+				if (_I[d] != 0.)
+					_invI[d] = 1. / _I[d];
+				else
+					_invI[d] = 0.;
+			}
+		}
+	}
+
+	/** get the force acting on a single site from the SoA */
+	std::array<double, 3> ljcenter_F(unsigned int i) const;
+	std::array<double, 3> charge_F(unsigned int i) const;
+	std::array<double, 3> dipole_F(unsigned int i) const;
+	std::array<double, 3> quadrupole_F(unsigned int i) const;
+
+	/** compute the orientation of a site from the orientation of the molecule */
+	std::array<double, 3> computeDipole_e(unsigned int i) const {
+		mardyn_assert(_q.isNormalized());
+		return _q.rotate(_component->dipole(i).e());
+	}
+	std::array<double, 3> computeQuadrupole_e(unsigned int i) const {
+		mardyn_assert(_q.isNormalized());
+		return _q.rotate(_component->quadrupole(i).e());
+	}
+
 	/** calculate forces and moments for already given site forces, for this precise site */
 	void calcFM_site(const std::array<double, 3>& d, const std::array<double, 3>& F);
 

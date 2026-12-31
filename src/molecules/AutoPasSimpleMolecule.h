@@ -149,19 +149,9 @@ public:
 
 	double U_rot_2() override { return 0.; }
 
-	void updateMassInertia() override {}
-
 	void setupSoACache(CellDataSoABase* const s, unsigned iLJ, unsigned iC, unsigned iD, unsigned iQ) override {}
 
 	void setSoA(CellDataSoABase* const s) override{};
-
-	void setStartIndexSoA_LJ(unsigned i) override{};
-
-	void setStartIndexSoA_C(unsigned i) override{};
-
-	void setStartIndexSoA_D(unsigned i) override{};
-
-	void setStartIndexSoA_Q(unsigned i) override{};
 
 	unsigned int numSites() const override { return 1; };
 
@@ -196,28 +186,6 @@ public:
 	std::array<double, 3> quadrupole_e(unsigned int i) const override { return emptyArray3(); }
 
 	std::array<double, 3> site_F(unsigned int i) const override { return getF(); }
-
-	std::array<double, 3> ljcenter_F(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> charge_F(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> dipole_F(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> quadrupole_F(unsigned int i) const override { return emptyArray3(); }
-
-	void normalizeQuaternion() override {}
-
-	std::array<double, 3> computeLJcenter_d(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> computeCharge_d(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> computeDipole_d(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> computeQuadrupole_d(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> computeDipole_e(unsigned int i) const override { return emptyArray3(); }
-
-	std::array<double, 3> computeQuadrupole_e(unsigned int i) const override { return emptyArray3(); }
 
 	void setF(double F[3]) override {
 		for (unsigned short i = 0; i < 3; i++) _f[i] = F[i];

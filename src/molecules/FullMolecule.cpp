@@ -7,6 +7,14 @@
 
 #include "utils/Logger.h"
 
+namespace {
+
+std::array<vcp_real_calc, 3> convert_double_to_vcp_real_calc(const std::array<double, 3>& v) {
+	return {static_cast<vcp_real_calc>(v[0]), static_cast<vcp_real_calc>(v[1]), static_cast<vcp_real_calc>(v[2])};
+}
+
+}  // namespace
+
 
 FullMolecule::FullMolecule(unsigned long id, Component *component,
 	                 double rx,  double ry,  double rz,
@@ -36,7 +44,7 @@ FullMolecule::FullMolecule(unsigned long id, Component *component,
 	_soa_index_d = 0;
 	_soa_index_q = 0;
 
-	this->updateMassInertia();
+	updateMassInertia();
 
 	_F[0] = _F[1] = _F[2] = 0.;
 	_M[0] = _M[1] = _M[2] = 0.;
@@ -337,7 +345,7 @@ void FullMolecule::upd_preF(double dt) {
 		_r[d] += dt * _v[d];
 	}
 
-	std::array<double, 3> w = _q.rotateinv(D_arr());
+	std::array<double, 3> w = _q.rotateinv(_L);
 	for (unsigned short d = 0; d < 3; ++d)
 		w[d] *= _invI[d];
 	Quaternion qhalfstep;
@@ -348,7 +356,7 @@ void FullMolecule::upd_preF(double dt) {
 	qhalfstep.scale(qcorr);
 	for (unsigned short d = 0; d < 3; ++d)
 		_L[d] += dt_halve * _M[d];
-	w = qhalfstep.rotateinv(D_arr());
+	w = qhalfstep.rotateinv(_L);
 	for (unsigned short d = 0; d < 3; ++d)
 		w[d] *= _invI[d];
 	Quaternion qincr;
@@ -375,7 +383,7 @@ void FullMolecule::upd_postF(double dt_halve, double& summv2, double& sumIw2) {
     mardyn_assert(!std::isnan(v2)); // catches NaN
     summv2 += _m * v2;
 
-	std::array<double, 3> w = _q.rotateinv(D_arr()); // L = D = Iw
+	std::array<double, 3> w = _q.rotateinv(_L); // L = D = Iw
 	double Iw2 = 0.;
 	for (unsigned short d = 0; d < 3; ++d) {
 		w[d] *= _invI[d];
@@ -387,7 +395,7 @@ void FullMolecule::upd_postF(double dt_halve, double& summv2, double& sumIw2) {
 
 
 double FullMolecule::U_rot() {
-	std::array<double, 3> w = _q.rotateinv(D_arr());
+	std::array<double, 3> w = _q.rotateinv(_L);
 	double Iw2 = 0.;
 	for (unsigned short d = 0; d < 3; ++d) {
 		w[d] *= _invI[d];
@@ -397,7 +405,7 @@ double FullMolecule::U_rot() {
 }
 
 double FullMolecule::U_rot_2() {
-	std::array<double, 3> w = _q.rotateinv(D_arr());
+	std::array<double, 3> w = _q.rotateinv(_L);
 	double Iw2 = 0.;
 	for (unsigned short d = 0; d < 3; ++d) {
 		w[d] *= _invI[d];
@@ -408,7 +416,7 @@ double FullMolecule::U_rot_2() {
 
 void FullMolecule::calculate_mv2_Iw2(double& summv2, double& sumIw2) {
 	summv2 += _m * v2();
-	std::array<double, 3> w = _q.rotateinv(D_arr());
+	std::array<double, 3> w = _q.rotateinv(_L);
 	double Iw2 = 0.;
 	for (unsigned short d = 0; d < 3; ++d) {
 		w[d] *= _invI[d];
@@ -423,7 +431,7 @@ void FullMolecule::calculate_mv2_Iw2(double& summv2, double& sumIw2, double offx
 	double vcz = _v[2] - offz;
 	summv2 += _m * (vcx*vcx + vcy*vcy + vcz*vcz);
 
-	std::array<double, 3> w = _q.rotateinv(D_arr());
+	std::array<double, 3> w = _q.rotateinv(_L);
 	double Iw2 = 0.;
 	for (unsigned short d = 0; d < 3; ++d) {
 		w[d] *= _invI[d];
@@ -705,16 +713,16 @@ void FullMolecule::releaseOwnSoA() {
 void FullMolecule::setupSoACache(CellDataSoABase* const s, unsigned iLJ, unsigned iC,
 		unsigned iD, unsigned iQ) {
 	setSoA(s);
-	setStartIndexSoA_LJ(iLJ);
-	setStartIndexSoA_C(iC);
-	setStartIndexSoA_D(iD);
-	setStartIndexSoA_Q(iQ);
+	_soa_index_lj = iLJ;
+	_soa_index_c = iC;
+	_soa_index_d = iD;
+	_soa_index_q = iQ;
 
-	normalizeQuaternion();
+	_q.normalize();
 
 	unsigned ns = numLJcenters();
 	for (unsigned j = 0; j < ns; ++j) {
-		std::array<double, 3> centerPos = computeLJcenter_d(j);
+		std::array<double, 3> centerPos = ljcenter_d(j);
 		centerPos[0] += _r[0];
 		centerPos[1] += _r[1];
 		centerPos[2] += _r[2];
@@ -725,7 +733,7 @@ void FullMolecule::setupSoACache(CellDataSoABase* const s, unsigned iLJ, unsigne
 	}
 	ns = numCharges();
 	for (unsigned j = 0; j < ns; ++j) {
-		std::array<double, 3> centerPos = computeCharge_d(j);
+		std::array<double, 3> centerPos = charge_d(j);
 		centerPos[0] += _r[0];
 		centerPos[1] += _r[1];
 		centerPos[2] += _r[2];
@@ -736,7 +744,7 @@ void FullMolecule::setupSoACache(CellDataSoABase* const s, unsigned iLJ, unsigne
 	}
 	ns = numDipoles();
 	for (unsigned j = 0; j < ns; ++j) {
-		std::array<double, 3> centerPos = computeDipole_d(j);
+		std::array<double, 3> centerPos = dipole_d(j);
 		centerPos[0] += _r[0];
 		centerPos[1] += _r[1];
 		centerPos[2] += _r[2];
@@ -748,7 +756,7 @@ void FullMolecule::setupSoACache(CellDataSoABase* const s, unsigned iLJ, unsigne
 	}
 	ns = numQuadrupoles();
 	for (unsigned j = 0; j < ns; ++j) {
-		std::array<double, 3> centerPos = computeQuadrupole_d(j);
+		std::array<double, 3> centerPos = quadrupole_d(j);
 		centerPos[0] += _r[0];
 		centerPos[1] += _r[1];
 		centerPos[2] += _r[2];
