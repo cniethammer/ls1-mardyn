@@ -19,21 +19,26 @@
 #ifdef ENABLE_MPI
 #include <mpi.h>
 
-#ifndef NDEBUG
-/** When NDEBUG macro is undefined check the expression return value to be MPI_SUCCESS.
+/** @brief Call an MPI function and report an error if it does not return MPI_SUCCESS.
  *
- * Check expression to return MPI_SUCCESS. Can only be used after MPI_Init is called
- * because the Logger cannot be initialized before with the current implementation.
+ * The error text of the MPI library, the call and its location are written to the global logger, which has to be
+ * initialized. The program continues afterwards.
+ *
+ * @note By default the MPI library itself stops the program if a call fails, with one important exception: MPI file
+ * operations return an error code.
+ * @param x call of an MPI function
  */
-#define MPI_CHECK(x) do {                   \
-    int __ret;                              \
-    if (MPI_SUCCESS != (__ret = (x)))       \
-    Log::global_log->error() << "MPI returned with error code " << __ret << std::endl;  \
-} while (0)
-
-#else
-#define MPI_CHECK(x) x
-#endif
+#define MPI_CHECK(x)                                                                                          \
+	do {                                                                                                      \
+		const int mpi_check_error = (x);                                                                      \
+		if (mpi_check_error != MPI_SUCCESS) {                                                                 \
+			char mpi_check_text[MPI_MAX_ERROR_STRING] = "";                                                   \
+			int mpi_check_length = 0;                                                                         \
+			MPI_Error_string(mpi_check_error, mpi_check_text, &mpi_check_length);                             \
+			Log::global_log->error() << "MPI error: " << mpi_check_text << " (error code " << mpi_check_error \
+			                         << ") in " << __FILE__ << ":" << __LINE__ << ": " << #x << std::endl;    \
+		}                                                                                                     \
+	} while (0)
 
 #endif  /* ENABLE_MPI */
 
